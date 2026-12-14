@@ -23,7 +23,7 @@ const reportSchema = z.object({
 
 export type ReportFinding = z.infer<typeof findingSchema>;
 
-export type ReportError = "too_large" | "not_json" | "invalid_format";
+export type ReportError = "missing" | "too_large" | "not_json" | "invalid_format";
 
 export type ReportResult =
   { ok: true; findings: ReportFinding[] } | { ok: false; error: ReportError };
@@ -43,8 +43,22 @@ export function parseReport(text: string): ReportResult {
   return { ok: true, findings: result.data.findingsSummaries };
 }
 
+/**
+ * 讀取表單上傳的報告檔（`FormData.get()` 的值）。先用檔案大小判斷，超過上限就不讀內容。
+ * 不依賴 Hono，路由拿到表單後直接呼叫。
+ */
+export async function readReportUpload(
+  value: unknown,
+): Promise<{ ok: true; text: string } | { ok: false; error: "missing" | "too_large" }> {
+  if (!(value instanceof Blob) || value.size === 0) return { ok: false, error: "missing" };
+  if (value.size > MAX_REPORT_BYTES) return { ok: false, error: "too_large" };
+  return { ok: true, text: await value.text() };
+}
+
 export function reportErrorMessage(error: ReportError): string {
   switch (error) {
+    case "missing":
+      return "請選擇要上傳的報告檔";
     case "too_large":
       return "檔案超過 1 MB";
     case "not_json":

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { MAX_REPORT_BYTES, parseReport } from "../../src/securityAgent/report.js";
+import { MAX_REPORT_BYTES, parseReport, readReportUpload } from "../../src/securityAgent/report.js";
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../fixtures/security-agent/${name}`, import.meta.url), "utf8");
@@ -38,5 +38,28 @@ describe("parseReport（AC1.7.3、AC1.7.4）", () => {
 
   it("空清單是有效報告", () => {
     expect(parseReport('{"findingsSummaries": []}')).toEqual({ ok: true, findings: [] });
+  });
+});
+
+describe("readReportUpload（AC1.7.3）", () => {
+  it("讀出上傳檔的內容", async () => {
+    const file = new File(['{"findingsSummaries":[]}'], "report.json", {
+      type: "application/json",
+    });
+    expect(await readReportUpload(file)).toEqual({ ok: true, text: '{"findingsSummaries":[]}' });
+  });
+
+  it("沒有選檔、空檔或不是檔案時回報 missing", async () => {
+    expect(await readReportUpload(null)).toEqual({ ok: false, error: "missing" });
+    expect(await readReportUpload("文字欄位")).toEqual({ ok: false, error: "missing" });
+    expect(await readReportUpload(new File([], "empty.json"))).toEqual({
+      ok: false,
+      error: "missing",
+    });
+  });
+
+  it("超過 1 MB 時不讀內容，直接回報 too_large", async () => {
+    const file = new File([new Uint8Array(MAX_REPORT_BYTES + 1)], "big.json");
+    expect(await readReportUpload(file)).toEqual({ ok: false, error: "too_large" });
   });
 });

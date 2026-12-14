@@ -30,6 +30,27 @@ describe("extractReportJson", () => {
   it("完全沒有 JSON 時回傳原文，交給報告驗證判定格式不符", () => {
     expect(extractReportJson("沒有結果")).toBe("沒有結果");
   });
+
+  it("輸出 SETUP_MISSING 時回報 setup_missing（plugin 不會自己跑 setup）", () => {
+    const stdout = JSON.stringify({ type: "result", result: "SETUP_MISSING" });
+    expect(() => extractReportJson(stdout)).toThrow(
+      expect.objectContaining({ kind: "setup_missing" }),
+    );
+  });
+
+  it("輸出 SCAN_FAILED 時回報 runner_failed", () => {
+    const stdout = JSON.stringify({ type: "result", result: "SCAN_FAILED\n" });
+    expect(() => extractReportJson(stdout)).toThrow(
+      expect.objectContaining({ kind: "runner_failed" }),
+    );
+  });
+
+  it("Claude Code 回報 is_error 時回報 runner_failed，不嘗試解析", () => {
+    const stdout = JSON.stringify({ is_error: true, result: '{"findingsSummaries":[]}' });
+    expect(() => extractReportJson(stdout)).toThrow(
+      expect.objectContaining({ kind: "runner_failed" }),
+    );
+  });
 });
 
 describe("ClaudeCodeRunner 的固定設定（A17）", () => {

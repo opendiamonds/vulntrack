@@ -223,23 +223,41 @@ function isNotFound(err: unknown): boolean {
   return typeof err === "object" && err !== null && "code" in err && err.code === "ENOENT";
 }
 
+/** 指示中約定的結果標記：plugin 回報設定缺少或掃描工作失敗時，只輸出這兩個字。 */
+export const SETUP_MISSING_MARKER = "SETUP_MISSING";
+export const SCAN_FAILED_MARKER = "SCAN_FAILED";
+
 /**
- * `claude -p --output-format json` 的輸出是 { result: "<文字>" }；
+ * `claude -p --output-format json` 的輸出是 { result: "<文字>", is_error?: boolean }；
  * 從 result 中取出第一個 { 到最後一個 } 之間的 JSON。取不到就回傳原文，交給報告驗證判定格式不符。
+ * Claude Code 回報錯誤或輸出約定的失敗標記時，丟出對應的 ScanStepError。
  */
 export function extractReportJson(stdout: string): string {
   let text = stdout;
   try {
     const outer: unknown = JSON.parse(stdout);
     if (typeof outer === "object" && outer !== null && "result" in outer) {
+      if ("is_error" in outer && outer.is_error === true) {
+        throw new ScanStepError("runner_failed", "claude reported an error");
+      }
       const result = (outer as { result: unknown }).result;
       if (typeof result === "string") text = result;
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof ScanStepError) throw err;
     // 不是外層 JSON，直接在原文中找
   }
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
-  if (start === -1 || end <= start) return text;
+  if (start === -1 || end <= start) {
+    const trimmed = text.trim();
+    if (trimmed === SETUP_MISSING_MARKER) {
+      throw new ScanStepError("setup_missing", "security agent setup missing");
+    }
+    if (trimmed === SCAN_FAILED_MARKER) {
+      throw new ScanStepError("runner_failed", "code review job failed");
+    }
+    return text;
+  }
   return text.slice(start, end + 1);
 }

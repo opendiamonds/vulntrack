@@ -30,7 +30,7 @@ export interface ScanWorkspace {
 /** 依賴失敗時丟出，kind 決定畫面上的原因類別。 */
 export class ScanStepError extends Error {
   constructor(
-    readonly kind: "clone_failed" | "runner_missing" | "runner_failed",
+    readonly kind: "clone_failed" | "runner_missing" | "runner_failed" | "setup_missing",
     message: string,
   ) {
     super(message);

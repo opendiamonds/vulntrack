@@ -11,7 +11,13 @@ import { parseTargetUrl, type TargetRepo, type TargetUrlError } from "./targetUr
 export const SCAN_TIMEOUT_MS = 60 * 60 * 1000;
 
 export type ScanFailureKind =
-  "clone_failed" | "runner_missing" | "runner_failed" | "timeout" | "invalid_output" | "other";
+  | "clone_failed"
+  | "runner_missing"
+  | "setup_missing"
+  | "runner_failed"
+  | "timeout"
+  | "invalid_output"
+  | "other";
 
 export interface ScanSuccess {
   status: "completed";
@@ -63,6 +69,8 @@ export function failureMessage(kind: ScanFailureKind): string {
       return "clone 失敗：請確認 repo 存在且為公開";
     case "runner_missing":
       return "找不到 Claude Code，請確認已安裝並設定 AWS Security Agent plugin";
+    case "setup_missing":
+      return "AWS Security Agent 尚未設定（Agent Space 不存在或設定錯誤），請先在 Claude Code 中完成 setup";
     case "runner_failed":
       return "AWS Security Agent 審查執行失敗";
     case "timeout":
