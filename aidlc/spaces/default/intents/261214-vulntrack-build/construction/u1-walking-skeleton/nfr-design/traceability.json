@@ -1,0 +1,32 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-walking-skeleton",
+  "upstream_ids": ["NFR10.1", "NFR10.2", "NFR3.1", "NFR3.2", "NFR3.3", "NFR4.1", "NFR4.2", "NFR4.3", "NFR4.4", "NFR6.1", "NFR6.2", "NFR7.1", "NFR7.2", "NFR7.3", "NFR7.4", "NFR10.3", "NFR1.1", "NFR1.2", "NFR1.3", "NFR1.4", "NFR1.5", "NFR1.6", "NFR1.7", "NFR1.8", "NFR1.9"],
+  "coverage": [
+    { "id": "NFR10.1", "status": "OK", "target": "performance-design.md：Drizzle schema 宣告四個索引，ensureSchema 建立；列表單一查詢排序" },
+    { "id": "NFR10.2", "status": "N/A", "target": "1,000 筆 1 秒內的驗收屬於 u4-list-filter-sort-page 與 u8-overview" },
+    { "id": "NFR3.1", "status": "OK", "target": "security-design.md 第 7 節：process.loadEnvFile 讀 .env；.env 列入 .gitignore" },
+    { "id": "NFR3.2", "status": "OK", "target": "security-design.md 第 7 節：token 藏在 AppSettings 閉包，只交給 GitHubClient；回應與假 logger 測試" },
+    { "id": "NFR3.3", "status": "OK", "target": "security-design.md 第 7 節：.env.example 只放假值與 U9 換 token 的註解" },
+    { "id": "NFR4.1", "status": "OK", "target": "security-design.md 第 6 節：Hono JSX 預設跳脫，禁用 raw()；<script> 測試" },
+    { "id": "NFR4.2", "status": "OK", "target": "security-design.md 第 5 節：只有 VulnRegistry 經 Drizzle 查詢；DDL 識別字只來自 schema 定義" },
+    { "id": "NFR4.3", "status": "OK", "target": "security-design.md 第 4 節：listQuery zod schema，各欄位 .catch(undefined)" },
+    { "id": "NFR4.4", "status": "OK", "target": "security-design.md 第 4 節：notices.ts 以 URLSearchParams 組出只含代碼、非負整數與 sa_unset 的重導網址" },
+    { "id": "NFR6.1", "status": "OK", "target": "security-design.md 第 1 節：serve 的 hostname 固定 127.0.0.1、port 3000，不讀環境變數" },
+    { "id": "NFR6.2", "status": "OK", "target": "security-design.md 第 2、3 節：CSRF 維持已接受的風險；另加 secureHeaders 與 CSP；補檢查的位置在 createApp" },
+    { "id": "NFR7.1", "status": "OK", "target": "scalability-design.md：TriageRules 參數型別沒有來源" },
+    { "id": "NFR7.2", "status": "OK", "target": "scalability-design.md：列表以 SourceCatalog.label 取來源名稱；完整驗證屬於 u15-source-extensibility" },
+    { "id": "NFR7.3", "status": "OK", "target": "reliability-design.md 第 1 節：以 Drizzle schema 為唯一來源的 ensureSchema 補欄位" },
+    { "id": "NFR7.4", "status": "OK", "target": "scalability-design.md：AppDeps 只新增欄位，路由以 register(app, deps) 擴充" },
+    { "id": "NFR10.3", "status": "OK", "target": "scalability-design.md：單一程序單一連線，同步鎖由 U10 加在 GitHubSync" },
+    { "id": "NFR1.1", "status": "OK", "target": "reliability-design.md 第 5 節：test/fakes/fakeGitHubClient.ts，不連網路" },
+    { "id": "NFR1.2", "status": "OK", "target": "reliability-design.md 第 2、5 節：記憶體資料庫經同一個 openDatabase 與 ensureSchema" },
+    { "id": "NFR1.3", "status": "OK", "target": "reliability-design.md 第 5 節：createTestApp 注入固定 Clock（2026-12-14）" },
+    { "id": "NFR1.4", "status": "OK", "target": "reliability-design.md 第 5 節與 security-design.md、observability-design.md 的驗證表" },
+    { "id": "NFR1.5", "status": "OK", "target": "reliability-design.md 第 3 節：結果物件與 app.onError 回 500 一般錯誤頁" },
+    { "id": "NFR1.6", "status": "OK", "target": "reliability-design.md 第 3 節：先讀後寫，只寫一次" },
+    { "id": "NFR1.7", "status": "OK", "target": "reliability-design.md 第 1 節：只建表、只 ADD COLUMN、在 transaction 中執行，不刪不改" },
+    { "id": "NFR1.8", "status": "OK", "target": "reliability-design.md 第 4 節：三種啟動失敗的中文訊息，最後才監聽" },
+    { "id": "NFR1.9", "status": "OK", "target": "reliability-design.md 第 6 節：revert PR 或刪除 data/ 後重新啟動" }
+  ]
+}
