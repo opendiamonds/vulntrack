@@ -6,5 +6,13 @@
     "scope": "workshop",
     "status": "in-flight",
     "request": "80d62ac2"
+  },
+  {
+    "uuid": "01a27391-dade-77ee-9ad8-919deb14bd6c",
+    "slug": "security-agent-scan",
+    "dirName": "261214-security-agent-scan",
+    "scope": "workshop",
+    "status": "in-flight",
+    "request": "e035b374"
   }
 ]
