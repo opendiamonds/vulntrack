@@ -1,0 +1,17 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": ["US1.6", "US1.7", "US1.1", "US1.2", "US1.3", "US2.1", "US3.1", "US3.2", "US3.3", "US4.1"],
+  "coverage": [
+    { "id": "US1.6", "status": "N/A", "target": "主線工作的故事編號，只在 stories.md 檔頭被提及；其驗收條件已由本工作 US3.1～US3.3 取代" },
+    { "id": "US1.7", "status": "N/A", "target": "主線工作的故事編號，只在 stories.md 檔頭被提及；其驗收條件已由本工作 US1.1、US1.2 取代" },
+    { "id": "US1.1", "status": "OK", "target": "ScanWeb, ScanService, ReportIntake, ScanImporter, TargetUrl" },
+    { "id": "US1.2", "status": "OK", "target": "ReportIntake, ScanImporter, VulnCatalog" },
+    { "id": "US1.3", "status": "OK", "target": "ScanWeb, Vuln, ScanRecord" },
+    { "id": "US2.1", "status": "OK", "target": "ScanWeb, ScanImporter, ScanRecord" },
+    { "id": "US3.1", "status": "OK", "target": "ScanWeb, ScanService, TargetUrl, ScanRunnerAdapters" },
+    { "id": "US3.2", "status": "OK", "target": "CodeReviewRegistry, CodeReviewMapping, ReportIntake, ScanRunnerAdapters" },
+    { "id": "US3.3", "status": "OK", "target": "ScanService, ScanImporter, ScanRunnerAdapters" },
+    { "id": "US4.1", "status": "OK", "target": "VulnCatalog" }
+  ],
+  "reverse": []
+}
