@@ -1,37 +1,127 @@
 /**
- * 把掃描結果寫進 VulnTrack（FR4.9、FR4.11）：建立待分級漏洞並留下掃描紀錄。
- * 資料庫實作（Drizzle）在骨架完成後接上；這裡只定義介面與流程，測試用記憶體實作。
+ * 把掃描結果寫進 VulnTrack（FR2.4、FR2.7、FR2.8、FR3.1、FR3.2、AC1.2.1～AC1.2.5、AC2.1.2～AC2.1.4、
+ * AC3.3.4）：建立待分級漏洞並留下掃描紀錄。
+ * 這裡只定義介面、流程與記憶體實作；Drizzle 實作在 U2（ADR-002）。
  */
-import { splitByExisting, type VulnImportCandidate } from "./mapping.js";
-import type { ScanFailure, ScanFailureKind, ScanSuccess } from "./scanService.js";
+import {
+  splitByExisting,
+  summarizeFindings,
+  type SeverityCounts,
+  type VulnImportCandidate,
+} from "./mapping.js";
+import { repoKey } from "./targetUrl.js";
+import type { ScanFailure, ScanFailureKind, ScanMethod, ScanStatus, ScanSuccess } from "./types.js";
 
-/** 掃描紀錄：掃描頁（S7）的歷史列表使用。 */
+/** 掃描紀錄：「掃描」頁的歷史列表與詳細內容使用（FR3.1、FR3.2）。 */
 export interface ScanRecord {
   scanId: string;
-  method: "auto" | "upload";
-  /** owner/repo */
-  target: string;
+  method: ScanMethod;
+  /** 正規化（小寫）的 owner/repo */
+  targetRepo: string;
+  /** 掃描到的 commit；上傳時為 null */
   commit: string | null;
   startedAt: Date;
-  finishedAt: Date;
-  status: "completed" | "failed";
-  failure: ScanFailureKind | null;
-  /** 這次報告中有效的 finding 數 */
-  findingCount: number;
-  /** 新建立的漏洞數 */
+  /** 進行中時為 null */
+  finishedAt: Date | null;
+  status: ScanStatus;
+  /** 只存原因類別，不存原始錯誤內容（AC2.1.4） */
+  failureKind: ScanFailureKind | null;
+  /** AWS 掃描工作編號（拿得到時） */
+  awsJobId: string | null;
+  codeReviewId: string | null;
+  /** 細節取得失敗，仍以摘要匯入（AC3.2.2） */
+  detailsFailed: boolean;
+  severityCounts: SeverityCounts;
   createdCount: number;
-  /** 已存在而略過的數量 */
-  skippedCount: number;
+  skippedExistingCount: number;
+  skippedMissingIdCount: number;
+}
+
+/** 寫入主線漏洞表所需的最小欄位（unit-of-work U1）；U2 依此對應主線 schema。 */
+export interface NewVulnFromScan {
+  source: VulnImportCandidate["source"];
+  status: VulnImportCandidate["status"];
+  severity: VulnImportCandidate["severity"];
+  exposure: VulnImportCandidate["exposed"];
+  exploit: VulnImportCandidate["exploitAvailable"];
+  title: string;
+  /** 純文字，可空 */
+  description: string | null;
+  affectedSystem: string;
+  /** YYYY-MM-DD */
+  discoveredOn: string;
+  dedupKey: string;
+  /** 建立這筆漏洞的掃描（FR2.7） */
+  scanId: string;
 }
 
 export interface ScanImportStore {
+  /** 建立狀態為 running 的紀錄（掃描開始時） */
+  createRunning(record: ScanRecord): Promise<void>;
   /** 回傳 keys 中已經存在的去重鍵 */
   findExistingDedupKeys(keys: readonly string[]): Promise<ReadonlySet<string>>;
-  /** 在同一個交易中建立漏洞並寫入掃描紀錄；任一失敗就全部不寫入 */
-  saveScan(record: ScanRecord, toCreate: readonly VulnImportCandidate[]): Promise<void>;
+  /**
+   * 單一交易：寫入 toCreate 並把紀錄更新為 record。任一筆寫入失敗就都不寫入漏洞，
+   * 紀錄改為 failed（原因 other）。回傳實際存下的紀錄。
+   */
+  finish(record: ScanRecord, toCreate: readonly NewVulnFromScan[]): Promise<ScanRecord>;
+  /** 平台啟動時：把 running 的紀錄改為 failed／interrupted，回傳筆數（AC3.3.4） */
+  markInterrupted(now: Date): Promise<number>;
+  /** 新到舊；開始時間相同時依 scanId 排序（AC2.1.2） */
+  list(): Promise<ScanRecord[]>;
 }
 
-/** 寫入掃描結果。失敗的掃描只留紀錄，不寫入任何漏洞（AC1.6.4）。 */
+export function emptySeverityCounts(): SeverityCounts {
+  return { Critical: 0, High: 0, Medium: 0, Low: 0, unrated: 0 };
+}
+
+/** 掃描開始時的進行中紀錄。 */
+export function runningRecord(params: {
+  scanId: string;
+  method: ScanMethod;
+  targetRepo: string;
+  startedAt: Date;
+  codeReviewId?: string | null;
+}): ScanRecord {
+  return {
+    scanId: params.scanId,
+    method: params.method,
+    targetRepo: params.targetRepo,
+    commit: null,
+    startedAt: params.startedAt,
+    finishedAt: null,
+    status: "running",
+    failureKind: null,
+    awsJobId: null,
+    codeReviewId: params.codeReviewId ?? null,
+    detailsFailed: false,
+    severityCounts: emptySeverityCounts(),
+    createdCount: 0,
+    skippedExistingCount: 0,
+    skippedMissingIdCount: 0,
+  };
+}
+
+function toNewVuln(c: VulnImportCandidate, scanId: string): NewVulnFromScan {
+  return {
+    source: c.source,
+    status: c.status,
+    severity: c.severity,
+    exposure: c.exposed,
+    exploit: c.exploitAvailable,
+    title: c.title,
+    description: c.description,
+    affectedSystem: c.affectedSystem,
+    discoveredOn: c.discoveredOn,
+    dedupKey: c.dedupKey,
+    scanId,
+  };
+}
+
+/**
+ * 寫入掃描結果。失敗或逾時的掃描只更新紀錄，不寫入任何漏洞；
+ * 成功時依去重鍵略過已存在的 finding，計數後在單一交易中寫入。
+ */
 export async function importScanResult(
   result: ScanSuccess | ScanFailure,
   store: ScanImportStore,
@@ -39,51 +129,105 @@ export async function importScanResult(
   const base = {
     scanId: result.scanId,
     method: result.method,
-    target: `${result.target.owner}/${result.target.repo}`,
+    targetRepo: repoKey(result.target),
+    commit: result.commit,
     startedAt: result.startedAt,
     finishedAt: result.finishedAt,
+    awsJobId: result.awsJobId,
+    codeReviewId: result.codeReviewId,
   };
-  if (result.status === "failed") {
+  if (result.status !== "completed") {
     const record: ScanRecord = {
       ...base,
-      commit: null,
-      status: "failed",
-      failure: result.failure,
-      findingCount: 0,
+      status: result.status,
+      failureKind: result.failure,
+      detailsFailed: false,
+      severityCounts: emptySeverityCounts(),
       createdCount: 0,
-      skippedCount: 0,
+      skippedExistingCount: 0,
+      skippedMissingIdCount: 0,
     };
-    await store.saveScan(record, []);
-    return record;
+    return store.finish(record, []);
   }
   const existing = await store.findExistingDedupKeys(result.candidates.map((c) => c.dedupKey));
   const { toCreate, existing: skipped } = splitByExisting(result.candidates, existing);
   const record: ScanRecord = {
     ...base,
-    commit: result.commit,
     status: "completed",
-    failure: null,
-    findingCount: result.candidates.length,
+    failureKind: null,
+    detailsFailed: result.detailsFailed,
+    severityCounts: summarizeFindings(result.candidates),
     createdCount: toCreate.length,
-    skippedCount: skipped.length,
+    skippedExistingCount: skipped.length,
+    skippedMissingIdCount: result.skippedMissingIdCount,
   };
-  await store.saveScan(record, toCreate);
-  return record;
+  return store.finish(
+    record,
+    toCreate.map((c) => toNewVuln(c, result.scanId)),
+  );
+}
+
+export interface InMemoryScanImportStoreOptions {
+  /** 只供測試：寫入第 n 筆漏洞（從 1 起算）時失敗，用來驗證全有或全無（AC1.2.4） */
+  failOnVulnWrite?: number;
 }
 
 /** 測試與尚未接資料庫時使用的記憶體實作。 */
 export class InMemoryScanImportStore implements ScanImportStore {
-  readonly records: ScanRecord[] = [];
-  readonly vulns: VulnImportCandidate[] = [];
+  readonly vulns: NewVulnFromScan[] = [];
+  private readonly records = new Map<string, ScanRecord>();
+
+  constructor(private readonly opts: InMemoryScanImportStoreOptions = {}) {}
+
+  createRunning(record: ScanRecord): Promise<void> {
+    if (this.records.has(record.scanId)) {
+      return Promise.reject(new Error("duplicate scan id"));
+    }
+    this.records.set(record.scanId, { ...record });
+    return Promise.resolve();
+  }
 
   findExistingDedupKeys(keys: readonly string[]): Promise<ReadonlySet<string>> {
     const all = new Set(this.vulns.map((v) => v.dedupKey));
     return Promise.resolve(new Set(keys.filter((k) => all.has(k))));
   }
 
-  saveScan(record: ScanRecord, toCreate: readonly VulnImportCandidate[]): Promise<void> {
-    this.records.push(record);
-    this.vulns.push(...toCreate);
-    return Promise.resolve();
+  finish(record: ScanRecord, toCreate: readonly NewVulnFromScan[]): Promise<ScanRecord> {
+    // 模擬交易：先寫到暫存，全部成功才提交
+    const pending: NewVulnFromScan[] = [];
+    let writeFailed = false;
+    for (const [i, vuln] of toCreate.entries()) {
+      if (this.opts.failOnVulnWrite === i + 1) {
+        writeFailed = true;
+        break;
+      }
+      pending.push({ ...vuln });
+    }
+    const saved: ScanRecord = writeFailed
+      ? { ...record, status: "failed", failureKind: "other", createdCount: 0 }
+      : { ...record };
+    if (!writeFailed) this.vulns.push(...pending);
+    this.records.set(saved.scanId, saved);
+    return Promise.resolve({ ...saved });
+  }
+
+  markInterrupted(now: Date): Promise<number> {
+    let count = 0;
+    for (const [id, r] of this.records) {
+      if (r.status !== "running") continue;
+      this.records.set(id, { ...r, status: "failed", failureKind: "interrupted", finishedAt: now });
+      count += 1;
+    }
+    return Promise.resolve(count);
+  }
+
+  list(): Promise<ScanRecord[]> {
+    const all = [...this.records.values()].map((r) => ({ ...r }));
+    all.sort(
+      (a, b) =>
+        b.startedAt.getTime() - a.startedAt.getTime() ||
+        (a.scanId < b.scanId ? -1 : a.scanId > b.scanId ? 1 : 0),
+    );
+    return Promise.resolve(all);
   }
 }

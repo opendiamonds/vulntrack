@@ -39,6 +39,91 @@ describe("parseReport（AC1.7.3、AC1.7.4）", () => {
   it("空清單是有效報告", () => {
     expect(parseReport('{"findingsSummaries": []}')).toEqual({ ok: true, findings: [] });
   });
+
+  it("缺 findingId 的 finding 不讓整份報告被拒收（AC1.2.3）", () => {
+    const r = parseReport(
+      JSON.stringify({
+        findingsSummaries: [
+          { findingId: "f-1", name: "A", status: "ACTIVE", createdAt: "2026-12-14" },
+          { name: "B", status: "ACTIVE", createdAt: "2026-12-14" },
+        ],
+      }),
+    );
+    expect(r.ok && r.findings.map((f) => f.findingId)).toEqual(["f-1", undefined]);
+  });
+
+  it("解析 plugin 輸出格式：外層編號、細節取得失敗註記與 finding 細節（AC3.2.1、AC3.2.2）", () => {
+    const r = parseReport(
+      JSON.stringify({
+        codeReviewId: "cr-00000000-0000-4000-8000-0000000000bb",
+        codeReviewJobId: "cj-00000000-0000-4000-8000-0000000000dd",
+        detailsFailed: true,
+        findingsSummaries: [
+          {
+            findingId: "f-1",
+            name: "A",
+            status: "ACTIVE",
+            createdAt: "2026-12-14",
+            filePath: "routes/a.ts",
+            startLine: 3,
+            endLine: 9,
+            remediation: "修正",
+          },
+        ],
+      }),
+    );
+    expect(r).toEqual({
+      ok: true,
+      codeReviewId: "cr-00000000-0000-4000-8000-0000000000bb",
+      codeReviewJobId: "cj-00000000-0000-4000-8000-0000000000dd",
+      detailsFailed: true,
+      findings: [
+        {
+          findingId: "f-1",
+          name: "A",
+          status: "ACTIVE",
+          createdAt: "2026-12-14",
+          filePath: "routes/a.ts",
+          startLine: 3,
+          endLine: 9,
+          remediation: "修正",
+        },
+      ],
+    });
+  });
+
+  it("細節或外層編號格式不符時當成沒有，摘要照常解析（AC3.2.3）", () => {
+    const r = parseReport(
+      JSON.stringify({
+        codeReviewId: "../../etc",
+        codeReviewJobId: 42,
+        detailsFailed: "yes",
+        findingsSummaries: [
+          {
+            findingId: "f-1",
+            name: "A",
+            status: "ACTIVE",
+            createdAt: "2026-12-14",
+            filePath: 7,
+            startLine: -1,
+            endLine: "x",
+            remediation: { text: "?" },
+          },
+        ],
+      }),
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.codeReviewId).toBeUndefined();
+    expect(r.codeReviewJobId).toBeUndefined();
+    expect(r.detailsFailed).toBeUndefined();
+    expect(r.findings[0]).toEqual({
+      findingId: "f-1",
+      name: "A",
+      status: "ACTIVE",
+      createdAt: "2026-12-14",
+    });
+  });
 });
 
 describe("readReportUpload（AC1.7.3）", () => {
