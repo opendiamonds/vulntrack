@@ -6,5 +6,13 @@
     "scope": "workshop",
     "status": "in-flight",
     "request": "80d62ac2"
+  },
+  {
+    "uuid": "01a27380-9d63-71b5-8652-fb4440daffb9",
+    "slug": "dev2-priority-rules",
+    "dirName": "261214-dev2-priority-rules",
+    "scope": "workshop",
+    "status": "in-flight",
+    "request": "fa4d3197"
   }
 ]

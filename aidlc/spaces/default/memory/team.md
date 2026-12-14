@@ -9,10 +9,18 @@
 
 - 我們以 `main` 為唯一主幹，採短生命週期分支開發（trunk-based，形狀接近 GitHub Flow）：不設 `develop`、`release/*` 等長期分支（Q1）。
 - 每個 Bolt 從最新的 `main` 開一條短分支；完成後 push 到 GitHub，開一個 Pull Request，在 GitHub 上以 squash 合併，`main` 上每個 Bolt 對應一個提交（以 Bolt 的 slug 命名），合併後把本機 `main` 拉回最新（Q1）。
+- 分支命名：每項任務一條 `unit/<slug>` 分支（例如 `unit/skeleton`、`unit/priority-rules`、`unit/github-sync`），一個 PR。Construction 直接在這條 `unit/<slug>` 分支上寫程式；AI-DLC 不為我們的工作另建 `bolt-<id8>_<slug>` 分支或 worktree（第二輪 Q3、`docs/team-plan.md` §4）。
 - `main` 只透過 GitHub 私有 repo 上的 Pull Request 合併，不直接 push（`vision.md` §7）。
 - 開 PR 前，我們在本機確認 `npm test` 全綠、`npx tsc --noEmit` 無型別錯誤，並已跑過 Prettier 與 ESLint（Q5、`vision.md` §5）。這些都通過後即可合併，PR 不需要等待任何外部自動審查。
 - AWS Security Agent 是用來測試各個應用系統漏洞的工具，它找到的漏洞是 VulnTrack 要管理的來源之一；它不是本專案 PR 的合併關卡，本專案的 PR 合併不必等它審查（Q2）。
 - 使用者要求的提交，一律落在當下所在的分支；只有使用者要求，或依上述 Bolt 流程時，才另開分支。
+- AI-DLC 紀錄：每個人可以在自己的分支上建立自己的 AI-DLC 工作紀錄（intent），並隨自己的 PR 提交。這取代先前「只有彥志在主線上執行 `/aidlc`，其他人不修改 `aidlc/` 下的檔案」的約定（第二輪 Q1）。
+- 檔案範圍：每個人只改自己負責的檔案（第二輪 Q8、`docs/team-roles.md`）：
+  - 彥志：`package.json`、`src/server.ts`、`src/db/`、`src/views/layout.tsx`、`public/style.css`、列表與詳細頁路由。
+  - 彥煒：`src/domain/`、`src/routes/vulns.ts`、表單與總覽的 `src/views/`。
+  - 金泓：`src/github/`、`src/sync/`、`src/securityAgent/`、`src/config.ts`。
+  - D.C：只寫測試與 `test/fixtures/` 的測試資料，不寫 `src/` 的產品程式碼。
+- 改共用的 `Vuln` 型別或 `GitHubClient` 介面前，先和彥志、金泓協調（第二輪 Q8、`docs/team-roles.md`）。
 - **Integration branch**: main
 - **Changes reach main**: by pull request
 
@@ -26,7 +34,7 @@
 ## Testing Posture
 
 - **Methodology**: test-after
-- **Methodology evidence**: 實務訪談 Q7 人選擇 A（後寫，test-after：每完成一層程式就寫並執行該層的測試）；`vision.md` 只規定測試工具與必測案例，未指定先寫或後寫，與此選擇不衝突。
+- **Methodology evidence**: 實務訪談 Q7 人選擇 A（後寫，test-after：每完成一層程式就寫並執行該層的測試）；`vision.md` 只規定測試工具與必測案例，未指定先寫或後寫，與此選擇不衝突。第二輪 Q6 人再次選 A，維持 test-after；Issue #6 要求的表格式測試同樣在規則實作完成後撰寫。
 - **Ordering**: 每完成一個可測試的程式層（例如優先級與逾期規則、狀態流程、同步服務、HTTP 路由），就立即為該層撰寫並執行測試，全部通過後才進到下一層。
 - 覆蓋率：不設行覆蓋率門檻；以 `vision.md` §5 的必測案例清單為最低要求（四個優先級各至少一例、逾期邊界、P1 不可接受風險、同步去重、Issue 不重開、PR 關閉回寫、無 token 與 API 錯誤處理、404），既有測試一律保持全綠（Q8）。
 - 測試框架：Vitest，以 `npm test` 執行；HTTP 以 Hono 的 `app.request()` 測試（`vision.md` §7）。
