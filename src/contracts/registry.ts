@@ -1,0 +1,64 @@
+/**
+ * C7 VulnRegistry：唯一讀寫漏洞資料表的元件（ADR-002）。
+ * U1 提供 create、list、isEmpty、existsBySourceKey；其他操作由後續 Unit 新增。
+ */
+import type {
+  IsoDate,
+  Priority,
+  Severity,
+  SourceCode,
+  TriState,
+  Vulnerability,
+  VulnStatus,
+} from "./domain";
+import type { Result, ValidationReason, VulnRegistryReason } from "./result";
+
+/**
+ * 新增漏洞的輸入。只給分級欄位，不給 priority、dueDate（BR2.2）。
+ * U1 接受任何 SourceCode 與 TriState（骨架同步要寫 dependabot＋unknown）；
+ * 表單只允許的值由 U7 的表單驗證限制，不放在登錄層。
+ */
+export interface NewVulnerabilityInput {
+  title: string;
+  affectedSystem: string;
+  severity: Severity | null;
+  exposure: TriState;
+  exploitAvailable: TriState;
+  discoveredOn: IsoDate;
+  assignee?: string | null;
+  source: SourceCode;
+  sourceUrl?: string | null;
+  sourceKey?: string | null;
+  /** 只有種子資料（origin = "seed"）可以指定 in_progress（BR3.2）。 */
+  initialStatus?: VulnStatus;
+}
+
+/** 呼叫端的種類；只有 seed 可以指定初始狀態 in_progress（BR3.2）。 */
+export type CreateOrigin = "user" | "sync" | "seed";
+
+/** 列表條件（C7 ListFilters 的 U1 版本）。U1 一律列出全部，篩選由 U4 實作。 */
+export interface ListFilters {
+  priority?: Priority | "untriaged";
+  status?: VulnStatus;
+  source?: SourceCode;
+  untriaged: boolean;
+}
+
+export interface VulnList {
+  items: Vulnerability[];
+  total: number;
+}
+
+export type CreateVulnerabilityReason = VulnRegistryReason | ValidationReason;
+
+export interface VulnRegistry {
+  create(
+    input: NewVulnerabilityInput,
+    today: IsoDate,
+    origin?: CreateOrigin,
+  ): Result<Vulnerability, CreateVulnerabilityReason>;
+  /** 依 priority P1→P4（待分級最後）、dueDate、id 排序（BR3.4）。U1 不分頁。 */
+  list(filters: ListFilters, page: number, today: IsoDate): VulnList;
+  isEmpty(): boolean;
+  existsBySourceKey(source: SourceCode, sourceKey: string): boolean;
+}

@@ -1,0 +1,55 @@
+/**
+ * 組裝處 createApp(deps)（C14、C15）。所有路由只從 deps 取服務，不自己建立。
+ * 後續 Unit 在自己的 src/web/routes/*.tsx 匯出 register(app, deps)，在這裡加一行呼叫（NFR7.4）。
+ */
+import { fileURLToPath } from "node:url";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono } from "hono";
+import { routePath } from "hono/route";
+import { secureHeaders } from "hono/secure-headers";
+import type { AppDeps } from "./contracts/app";
+import { renderErrorPage } from "./web/layout";
+import { register as registerList } from "./web/routes/list";
+import { register as registerSync } from "./web/routes/sync";
+
+const publicDir = fileURLToPath(new URL("../public", import.meta.url));
+
+export function createApp(deps: AppDeps): Hono {
+  const app = new Hono();
+
+  // 安全標頭（security-design.md 第 2 節），所有回應都套用，含重導與錯誤頁。
+  // 跨站請求偽造（NFR6.2）是已接受的風險；要防護時在這後面加一個只檢查 POST 的 middleware。
+  app.use(
+    "*",
+    secureHeaders({
+      contentSecurityPolicy: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'none'"],
+        styleSrc: ["'self'"],
+        imgSrc: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+        baseUri: ["'none'"],
+        objectSrc: ["'none'"],
+      },
+      xFrameOptions: "DENY",
+      xContentTypeOptions: "nosniff",
+      referrerPolicy: "no-referrer",
+      strictTransportSecurity: false,
+    }),
+  );
+
+  // 程式錯誤：回 500 與一般中文錯誤頁；紀錄只有錯誤類別與路由路徑（NFR9.2）。
+  app.onError((error, c) => {
+    // routePath 是註冊的路由樣式（例如 /sync），不含查詢參數。
+    deps.logger.error({ event: "app_error", errorName: error.name, path: routePath(c) });
+    return c.html(renderErrorPage(), 500);
+  });
+
+  registerList(app, deps);
+  registerSync(app, deps);
+
+  app.get("*", serveStatic({ root: publicDir }));
+
+  return app;
+}

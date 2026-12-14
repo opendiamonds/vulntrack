@@ -1,0 +1,32 @@
+/**
+ * 終端機 logger（observability-design.md 第 2 節、NFR9.1）。
+ * 事件轉成一行繁體中文；error 印到 stderr。不印每個請求，也不印個資、token 或匯入內容（NFR9.2）。
+ */
+import type { LogEvent, Logger } from "./contracts/logger";
+
+export function formatLogEvent(event: LogEvent): string {
+  switch (event.event) {
+    case "started":
+      return `VulnTrack 已啟動：${event.url}`;
+    case "seeded":
+      return `種子資料已載入：${event.count} 筆`;
+    case "synced":
+      return `同步完成：新增 ${event.added} 筆，自動改成已修復 ${event.fixed} 筆`;
+    case "sync_failed":
+      return `同步失敗：${event.reason}`;
+    case "app_error":
+      return `程式錯誤：${event.errorName}（${event.path}）`;
+  }
+}
+
+export interface ConsoleLike {
+  log(line: string): void;
+  error(line: string): void;
+}
+
+export function createConsoleLogger(output: ConsoleLike = console): Logger {
+  return {
+    info: (event) => output.log(formatLogEvent(event)),
+    error: (event) => output.error(formatLogEvent(event)),
+  };
+}
