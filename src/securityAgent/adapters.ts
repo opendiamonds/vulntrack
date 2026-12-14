@@ -142,6 +142,24 @@ export interface ClaudeCodeRunnerOptions {
   region?: string;
 }
 
+/**
+ * 被掃描的 repo 是不可信的：其中的 Claude Code 設定（hooks、MCP、CLAUDE.md）會被審查用的
+ * Claude Code 讀進來，hooks 甚至能在平台主機上執行任意指令。執行前先移除這些檔案。
+ */
+export const UNTRUSTED_AGENT_FILES: readonly string[] = [
+  ".claude",
+  "CLAUDE.md",
+  "CLAUDE.local.md",
+  ".mcp.json",
+  ".security-agent",
+];
+
+export async function removeUntrustedAgentFiles(repoDir: string): Promise<void> {
+  for (const name of UNTRUSTED_AGENT_FILES) {
+    await rm(path.join(repoDir, name), { recursive: true, force: true });
+  }
+}
+
 /** 在 clone 下來的 repo 中預先寫好 plugin 設定，讓 plugin 不會自己跑 setup 建立 AWS 資源。 */
 export async function writePluginConfig(
   repoDir: string,
@@ -168,6 +186,7 @@ export class ClaudeCodeRunner implements ScanRunner {
   async run(repoDir: string, signal: AbortSignal): Promise<string> {
     let stdout: string;
     try {
+      await removeUntrustedAgentFiles(repoDir);
       await writePluginConfig(repoDir, this.opts.agentSpaceId, this.region);
     } catch {
       throw new ScanStepError("runner_failed", "invalid security agent configuration");
@@ -182,6 +201,10 @@ export class ClaudeCodeRunner implements ScanRunner {
           "json",
           "--plugin-dir",
           this.opts.pluginDir,
+          // 只讀使用者層級設定、不載入 repo 的 MCP 設定（A17）
+          "--setting-sources",
+          "user",
+          "--strict-mcp-config",
           "--allowedTools",
           ...ALLOWED_TOOLS,
         ],
