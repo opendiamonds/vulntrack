@@ -1,0 +1,149 @@
+/* VulnTrack 最小樣式（U1）；共同版面的完整樣式由 U2 補上。 */
+
+:root {
+  --color-text: #1f2328;
+  --color-muted: #59636e;
+  --color-border: #d1d9e0;
+  --color-surface: #f6f8fa;
+  --color-primary: #0b5cad;
+  --color-primary-hover: #094a8c;
+  --color-notice-bg: #ddf4ff;
+  --color-notice-border: #54aeff;
+  --color-p1: #b42318;
+  --color-p2: #c4520d;
+  --color-p3: #8a6d00;
+  --color-p4: #3b6e3b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "Noto Sans TC",
+    "PingFang TC",
+    "Microsoft JhengHei",
+    sans-serif;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.site-header {
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.site-name {
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+main {
+  padding: 1rem 1.5rem 2rem;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.page-heading h1 {
+  margin: 0.5rem 0;
+  font-size: 1.5rem;
+}
+
+.button-primary {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.button-primary:hover {
+  background: var(--color-primary-hover);
+}
+
+.button-primary:focus-visible {
+  outline: 3px solid var(--color-notice-border);
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-notice-border);
+  border-radius: 6px;
+  background: var(--color-notice-bg);
+}
+
+.notice p {
+  margin: 0.25rem 0;
+}
+
+.empty-state {
+  color: var(--color-muted);
+}
+
+.vuln-table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+.vuln-table th,
+.vuln-table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.vuln-table th {
+  background: var(--color-surface);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.priority {
+  display: inline-block;
+  min-width: 3.5rem;
+  padding: 0 0.4rem;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.priority-p1 {
+  color: var(--color-p1);
+}
+
+.priority-p2 {
+  color: var(--color-p2);
+}
+
+.priority-p3 {
+  color: var(--color-p3);
+}
+
+.priority-p4 {
+  color: var(--color-p4);
+}
+
+.priority-untriaged {
+  border-style: dashed;
+  color: var(--color-muted);
+  font-weight: 400;
+}
