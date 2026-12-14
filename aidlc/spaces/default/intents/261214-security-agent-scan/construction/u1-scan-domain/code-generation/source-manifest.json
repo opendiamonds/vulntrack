@@ -1,0 +1,25 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-scan-domain",
+  "version": 1,
+  "writes": [
+    { "path": "tsconfig.json" },
+    { "path": "scripts/scan-once.ts" },
+    { "path": "src/securityAgent/types.ts" },
+    { "path": "src/securityAgent/codeReviewRegistry.ts" },
+    { "path": "src/securityAgent/ports.ts" },
+    { "path": "src/securityAgent/targetUrl.ts" },
+    { "path": "src/securityAgent/report.ts" },
+    { "path": "src/securityAgent/mapping.ts" },
+    { "path": "src/securityAgent/importer.ts" },
+    { "path": "src/securityAgent/scanService.ts" },
+    { "path": "src/securityAgent/adapters.ts" },
+    { "path": "test/securityAgent/codeReviewRegistry.test.ts" },
+    { "path": "test/securityAgent/adapters.test.ts" },
+    { "path": "test/securityAgent/importer.test.ts" },
+    { "path": "test/securityAgent/mapping.test.ts" },
+    { "path": "test/securityAgent/report.test.ts" },
+    { "path": "test/securityAgent/scanService.test.ts" },
+    { "path": "test/securityAgent/targetUrl.test.ts" }
+  ]
+}

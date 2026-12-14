@@ -17,6 +17,8 @@
 <!-- A project that merges into another branch than team.md names says so on its own line, read before team.md's: -->
 <!-- - **Integration branch**: develop -->
 
+- 每位成員都可以在自己的 feature 分支上開獨立的 AI-DLC 工作（intent）並執行 `/aidlc`，只改自己那份工作的紀錄資料夾；主線那份工作（261214-vulntrack-build）仍由彥志推進，其他人不改它。 (learned 2026-12-14) <!-- cid:261214-security-agent-scan:reverse-engineering:7ec72e3e20bea14d360deca3280587afda263d852789f046b0fce9d9f9906060 -->
+
 ## Walking Skeleton
 
 <!-- Project-specific specialisation. Example: -->
