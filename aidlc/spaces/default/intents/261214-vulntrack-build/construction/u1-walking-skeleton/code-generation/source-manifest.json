@@ -1,0 +1,27 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-walking-skeleton",
+  "version": 1,
+  "writes": [
+    { "path": "package.json" },
+    { "path": "package-lock.json" },
+    { "path": ".env.example" },
+    { "path": "public/style.css" },
+    { "path": "src/app.ts" },
+    { "path": "src/config.ts" },
+    { "path": "src/contracts/" },
+    { "path": "src/dates.ts" },
+    { "path": "src/db/" },
+    { "path": "src/github/demoGitHubClient.ts" },
+    { "path": "src/logger.ts" },
+    { "path": "src/registry/vulnRegistry.ts" },
+    { "path": "src/seed/seedData.ts" },
+    { "path": "src/server.ts" },
+    { "path": "src/settings.ts" },
+    { "path": "src/sources/sourceCatalog.ts" },
+    { "path": "src/sync/skeletonSync.ts" },
+    { "path": "src/triage/triageRules.ts" },
+    { "path": "src/web/" },
+    { "path": "test/" }
+  ]
+}

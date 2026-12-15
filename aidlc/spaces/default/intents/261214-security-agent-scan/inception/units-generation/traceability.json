@@ -1,0 +1,17 @@
+{
+  "stage": "units-generation",
+  "upstream_ids": ["US1.6", "US1.7", "US1.1", "US1.2", "US1.3", "US2.1", "US3.1", "US3.2", "US3.3", "US4.1"],
+  "coverage": [
+    { "id": "US1.6", "status": "Deferred", "target": "主線工作 261214-vulntrack-build 的故事；驗收條件已由本工作 US3.1～US3.3 取代，主線文件由 PO 以文件 PR 同步（需求 OQ3）" },
+    { "id": "US1.7", "status": "Deferred", "target": "主線工作 261214-vulntrack-build 的故事；驗收條件已由本工作 US1.1、US1.2 取代，主線文件由 PO 以文件 PR 同步（需求 OQ3）" },
+    { "id": "US1.1", "status": "OK", "target": "U2" },
+    { "id": "US1.2", "status": "OK", "target": "U1" },
+    { "id": "US1.3", "status": "OK", "target": "U2" },
+    { "id": "US2.1", "status": "OK", "target": "U2" },
+    { "id": "US3.1", "status": "OK", "target": "U2" },
+    { "id": "US3.2", "status": "OK", "target": "U1" },
+    { "id": "US3.3", "status": "OK", "target": "U1" },
+    { "id": "US4.1", "status": "OK", "target": "U2" }
+  ],
+  "reverse": []
+}

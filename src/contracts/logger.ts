@@ -1,0 +1,18 @@
+/**
+ * 紀錄事件（observability-design.md 第 1 節、NFR9.1）。
+ * 事件是固定欄位的型別，沒有自由文字欄位：從型別上就放不進 token、處理人姓名、
+ * 漏洞標題或匯入內容（NFR9.2）。後續 Unit 要記新事件時在這裡加一種，不加自由文字欄位。
+ */
+import type { GitHubErrorKind } from "./result";
+
+export type LogEvent =
+  | { event: "started"; url: string }
+  | { event: "seeded"; count: number }
+  | { event: "synced"; added: number; fixed: number }
+  | { event: "sync_failed"; reason: GitHubErrorKind | "github_not_configured" }
+  | { event: "app_error"; errorName: string; path: string };
+
+export interface Logger {
+  info(event: LogEvent): void;
+  error(event: LogEvent): void;
+}
