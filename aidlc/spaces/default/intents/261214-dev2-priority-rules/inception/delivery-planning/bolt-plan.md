@@ -1,7 +1,7 @@
 # Bolt 計畫（Dev 2：分級與狀態規則）
 
 > **Bolt** 是一次建置：把一部分工作從設計做到可執行的程式，結束時要跑得起來。依團隊實務，一個 Bolt 是一條 `unit/<slug>` 分支、一個 PR，在 GitHub 上以 squash 合併，`main` 上留下一個以 Bolt slug 命名的提交。[team-practices Way of Working]
-> 來源：`delivery-planning-questions.md` Q1～Q3；`units-generation/` 的 Unit 與依賴圖；`contract-design/contract-summary.md`；`team-practices.md`。
+> 來源：`delivery-planning-questions.md` Q1～Q3；`requirements.md`（FR2、FR3、NFR1、NFR2）；`components.md`（PriorityRules、StatusRules）；`unit-of-work.md` 與 `unit-of-work-dependency.md`；`contract-summary.md`；`team-practices.md`。
 
 ## 全部 Bolt 的共同前提
 
