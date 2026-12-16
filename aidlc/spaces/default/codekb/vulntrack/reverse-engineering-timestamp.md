@@ -2,34 +2,47 @@
 
 ## Run Record
 
-- Date: 2026-12-14
-- Commit: e888a8124439a164899eab9d67a257b4fadc6e84
+- Date: 2026-12-16
+- Commit: 82f907411b4e427eee4a90a44aa058ae8c532a2d
 
-本次為 `vulntrack` 的第一次完整掃描（NO_STORE）。深入閱讀了 `src/`、`test/`、`scripts/` 與專案設定；`docs/` 與 `vision*.md` 作為業務背景閱讀。未開啟 `node_modules/`、`data/`（`.gitignore` 忽略）與 AI-DLC 自身安裝。未執行任何測試、建置或程式。
+本次為 full rescan，整批取代先前的 9 份檔案。內容依工作目錄現況（`unit/ui-style` 分支，含未提交的版面改版），不只依上列 commit。只讀程式碼，未執行測試、建置或程式。
+
+- 深入分析：整個 repo 中人寫的程式碼與設定（`src/`、`test/`、根目錄設定檔、`vision.md`、`vision-slice2.md`、`docs/architecture-overview.md`、`CLAUDE.md`）。
+- 只略讀：`public/style.css`（色票、選擇器與 media query 層級）、`docs/po-report.md`、`docs/team-plan.md`、`docs/team-roles.md`。
+- 未開啟：相依套件、執行期資料、`.env`、鎖定檔。
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: security-agent-scan
-fingerprint: cc90b172da015f519e580342c2e8832f9280f86f
+intent: readme-screenshots
+fingerprint: dc1cb818d3bacf5f70b62e957b1c663be1b27a8b
 analyzed:
   paths:
     - ./
   components:
-    - TargetUrl
-    - Report
-    - Mapping
-    - Ports
-    - ScanService
-    - Importer
-    - Adapters
-    - ScanOnceScript
+    - Server Bootstrap
+    - App Assembly
+    - Contracts
+    - Database Layer
+    - TriageRules
+    - VulnRegistry
+    - SeedData
+    - SourceCatalog
+    - SkeletonSync
+    - DemoGitHubClient
+    - Settings and Clock
+    - Logger
+    - Web Layout
+    - List Route
+    - Sync Route
+    - Stylesheet
+    - Test Support
 shallow:
   paths:
-    - docs/team-plan.md
+    - public/style.css
     - docs/po-report.md
+    - docs/team-plan.md
     - docs/team-roles.md
-    - vision-slice2.md
 ```

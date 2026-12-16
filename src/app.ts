@@ -43,7 +43,7 @@ export function createApp(deps: AppDeps): Hono {
   app.onError((error, c) => {
     // routePath 是註冊的路由樣式（例如 /sync），不含查詢參數。
     deps.logger.error({ event: "app_error", errorName: error.name, path: routePath(c) });
-    return c.html(renderErrorPage(), 500);
+    return c.html(renderErrorPage(c.req.path), 500);
   });
 
   registerList(app, deps);

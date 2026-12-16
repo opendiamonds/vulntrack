@@ -1,149 +1,403 @@
-/* VulnTrack 最小樣式（U1）；共同版面的完整樣式由 U2 補上。 */
+/*
+ * VulnTrack 共同樣式（261214-ui-style-refresh：FR1～FR7、NFR1、NFR4）。
+ * 清爽企業金融風：白底頁首配青綠底線、淺灰頁面底、白卡片、4px 圓角、柔和陰影。
+ * 只參考風格，全部手寫；不載入網路字型、外部 CSS 或圖片（CSP，NFR2）。
+ * 色碼只寫在 :root（FR1.1）；對比值見 code-generation/code-summary.md（NFR1）。
+ */
 
 :root {
-  --color-text: #1f2328;
-  --color-muted: #59636e;
-  --color-border: #d1d9e0;
-  --color-surface: #f6f8fa;
-  --color-primary: #0b5cad;
-  --color-primary-hover: #094a8c;
-  --color-notice-bg: #ddf4ff;
-  --color-notice-border: #54aeff;
-  --color-p1: #b42318;
-  --color-p2: #c4520d;
-  --color-p3: #8a6d00;
-  --color-p4: #3b6e3b;
+  /* 主色：青綠對白底約 3.2:1，只用在色條、底線、邊框等裝飾。 */
+  --color-brand: #00a19b;
+  /* 主色深色：文字與連結用，對白底 5.83:1、對淺灰底 5.46:1。 */
+  --color-brand-strong: #00735a;
+  /* 行動色：橘色只作裝飾；按鈕底色用深色，白字 4.61:1，hover 6.56:1。 */
+  --color-action: #ef7800;
+  --color-action-strong: #b35f00;
+  --color-action-stronger: #8f4c00;
+
+  --color-bg: #f4f8fa;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eef3f5;
+  --color-row-hover: #eef8f7;
+  --color-text: #1f2a30;
+  --color-text-inverse: #ffffff;
+  --color-muted: #5b6770;
+  --color-border: #d5dee3;
+
+  /* 訊息區：底色／左側色條／文字色。 */
+  --color-success-bg: #e6f6f4;
+  --color-success-bar: #00a19b;
+  --color-success-text: #0b4f44;
+  --color-warning-bg: #fff4dc;
+  --color-warning-bar: #ef7800;
+  --color-warning-text: #6b3c00;
+  --color-error-bg: #fdecec;
+  --color-error-bar: #c62828;
+  --color-error-text: #8a1c1c;
+
+  /* 優先級實心標籤：底色／文字色（各組對比 ≥ 4.5:1）。 */
+  --color-p1-bg: #b3261e;
+  --color-p1-text: #ffffff;
+  --color-p2-bg: #a84300;
+  --color-p2-text: #ffffff;
+  --color-p3-bg: #f5c400;
+  --color-p3-text: #1f2a30;
+  --color-p4-bg: #00735a;
+  --color-p4-text: #ffffff;
+
+  /* 鍵盤焦點外框：對白底 7.39:1、對淺灰底 6.92:1，與按鈕底色不同。 */
+  --color-focus: #005a8c;
+
+  --shadow-card: 0 1px 3px rgb(31 42 48 / 8%), 0 1px 2px rgb(31 42 48 / 4%);
+
+  --radius: 4px;
+  --content-max-width: 1200px;
+  --gutter: 1.5rem;
+  --font-sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
 }
 
 * {
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    "Noto Sans TC",
-    "PingFang TC",
-    "Microsoft JhengHei",
-    sans-serif;
-  color: var(--color-text);
-  line-height: 1.5;
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+a {
+  color: var(--color-brand-strong);
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* 跳到主要內容（FR2.3）：平常移到畫面外，取得焦點時顯示在左上角。 */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: -9999px;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--color-brand-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-brand-strong);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  left: 0.5rem;
+}
+
+/* 頁首（FR2.1）：白底，下緣 3px 主色線。 */
 .site-header {
-  padding: 0.75rem 1.5rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 3px solid var(--color-brand);
   background: var(--color-surface);
 }
 
+.site-header-inner,
+.container {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  min-height: 4rem;
+}
+
+/* 文字字標：深青綠粗體，前面一個用 CSS 畫的小色塊。 */
 .site-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  color: var(--color-brand-strong);
+  font-size: 1.375rem;
   font-weight: 700;
-  color: var(--color-text);
+  letter-spacing: 0.02em;
   text-decoration: none;
 }
 
-main {
-  padding: 1rem 1.5rem 2rem;
+.site-name::before {
+  content: "";
+  width: 0.75rem;
+  height: 1.5rem;
+  border-radius: 2px;
+  background: linear-gradient(var(--color-brand) 0 62%, var(--color-action) 62% 100%);
+}
+
+.site-name:hover {
+  text-decoration: none;
+}
+
+/* 導覽列（FR2.2）：橫排；目前頁面加 3px 主色底線。 */
+.site-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border-bottom: 3px solid transparent;
+  color: var(--color-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--color-brand-strong);
+}
+
+.site-nav a[aria-current="page"] {
+  border-bottom-color: var(--color-brand);
+  color: var(--color-brand-strong);
+  font-weight: 700;
+}
+
+/* 主體（FR3.1、FR3.2）。 */
+.site-main {
+  padding: 2rem 0 3rem;
+}
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
 }
 
 .page-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-.page-heading h1 {
-  margin: 0.5rem 0;
-  font-size: 1.5rem;
+.page-heading h1,
+.site-main h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
+.site-main h1 + p {
+  margin-top: 1rem;
+}
+
+/* 主要行動按鈕（FR4.1）。 */
 .button-primary {
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--color-primary);
-  border-radius: 6px;
-  background: var(--color-primary);
-  color: #fff;
+  min-height: 44px;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--color-action-strong);
+  border-radius: var(--radius);
+  background: var(--color-action-strong);
+  color: var(--color-text-inverse);
   font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   cursor: pointer;
 }
 
 .button-primary:hover {
-  background: var(--color-primary-hover);
+  border-color: var(--color-action-stronger);
+  background: var(--color-action-stronger);
 }
 
 .button-primary:focus-visible {
-  outline: 3px solid var(--color-notice-border);
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
 
+/* 訊息區（FR5.1、FR5.4）：左側 5px 色條，不只靠底色區分。 */
 .notice {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-notice-border);
-  border-radius: 6px;
-  background: var(--color-notice-bg);
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem 0.75rem 1.25rem;
+  border: 1px solid var(--color-border);
+  border-left-width: 5px;
+  border-radius: var(--radius);
 }
 
 .notice p {
   margin: 0.25rem 0;
 }
 
+.notice-success {
+  border-color: var(--color-success-bar);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.notice-warning {
+  border-color: var(--color-warning-bar);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.notice-error {
+  border-color: var(--color-error-bar);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+/* 空狀態（FR6.4）。 */
 .empty-state {
+  margin: 0;
+  padding: 2.5rem 1.5rem;
   color: var(--color-muted);
+  text-align: center;
+}
+
+/* 表格（FR6.1～FR6.3）：外層容器可左右捲動，頁面本身不變寬。 */
+.table-scroll {
+  overflow-x: auto;
 }
 
 .vuln-table {
   width: 100%;
-  margin-top: 1rem;
+  min-width: 56rem;
   border-collapse: collapse;
 }
 
 .vuln-table th,
 .vuln-table td {
-  padding: 0.5rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--color-border);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .vuln-table th {
-  background: var(--color-surface);
-  font-weight: 600;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-weight: 700;
   white-space: nowrap;
 }
 
+/* 嚴重度、狀態、修補期限、來源、處理人都是短值，不換行；標題與受影響系統才換行。 */
+.vuln-table td:nth-child(n + 4) {
+  white-space: nowrap;
+}
+
+.vuln-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.vuln-table tbody tr:hover {
+  background: var(--color-row-hover);
+}
+
+.vuln-table td a {
+  color: var(--color-brand-strong);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.vuln-table td a:hover,
+.vuln-table td a:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* 優先級標籤（FR7.1～FR7.3）：class 名稱不變。 */
 .priority {
   display: inline-block;
   min-width: 3.5rem;
-  padding: 0 0.4rem;
-  border: 1px solid currentcolor;
-  border-radius: 4px;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
   font-weight: 700;
+  line-height: 1.5;
   text-align: center;
+  white-space: nowrap;
 }
 
 .priority-p1 {
-  color: var(--color-p1);
+  background: var(--color-p1-bg);
+  color: var(--color-p1-text);
 }
 
 .priority-p2 {
-  color: var(--color-p2);
+  background: var(--color-p2-bg);
+  color: var(--color-p2-text);
 }
 
 .priority-p3 {
-  color: var(--color-p3);
+  background: var(--color-p3-bg);
+  color: var(--color-p3-text);
 }
 
 .priority-p4 {
-  color: var(--color-p4);
+  background: var(--color-p4-bg);
+  color: var(--color-p4-text);
 }
 
 .priority-untriaged {
-  border-style: dashed;
+  border: 1px dashed var(--color-muted);
+  background: transparent;
   color: var(--color-muted);
-  font-weight: 400;
+  font-weight: 500;
+}
+
+/* 窄螢幕（NFR4）：頁首與標題區改為上下排列，左右留白縮小。 */
+@media (max-width: 640px) {
+  :root {
+    --gutter: 1rem;
+  }
+
+  .site-header-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding-top: 0.5rem;
+  }
+
+  .page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .page-heading h1,
+  .site-main h1 {
+    font-size: 1.5rem;
+  }
+
+  .site-main {
+    padding: 1.5rem 0 2rem;
+  }
 }

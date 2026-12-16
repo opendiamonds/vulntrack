@@ -1,26 +1,59 @@
-# 技術棧（vulntrack）
+# 技術棧（Technology Stack）
 
-| 類別 | 技術 | 版本（`package-lock.json` 鎖定） | 來源 |
-|------|------|------|------|
-| 語言 | TypeScript（`strict`、`noUncheckedIndexedAccess`、`noImplicitOverride`、`noFallthroughCasesInSwitch`、`isolatedModules`） | 6.0.3 | `tsconfig.json` |
-| 執行環境 | Node.js 24 LTS，ESM（`type: module`），target ES2023 | 24 | `.nvmrc`、`package.json` |
-| 套件管理 | npm（`package-lock.json` 已提交） | — | |
-| 執行 TS | tsx | 4.23.16 | devDependency |
-| 輸入驗證 | zod | 4.6.7 | 唯一 dependency |
-| 測試 | Vitest（node 環境） | 5.1.2 | `vitest.config.ts` |
-| Lint | ESLint flat config + typescript-eslint + eslint-config-prettier + @eslint/js + globals | 10.17.0 / 8.75.0 / 10.2.0 / 10.0.1 / 17.15.0 | `eslint.config.js` |
-| 格式化 | Prettier（`printWidth: 100`） | 3.10.3 | `.prettierrc.json` |
-| 型別 | @types/node | 26.6.12 | |
-| 外部程式（執行期） | git、Claude Code CLI（`claude`）、`aws-agents-for-devsecops` plugin、AWS CLI（由 plugin 經 Claude Code 呼叫） | 未鎖定（spike 記錄 plugin v1.1.0、AWS CLI 2.43.7） | `adapters.ts`、`docs/spikes/oq4-security-agent-plugin.md` |
+## 語言與執行環境
 
-## 規格固定但尚未安裝
+| 項目 | 版本／設定 | 來源 |
+|---|---|---|
+| TypeScript | ^6.0.3，`strict`、`noUncheckedIndexedAccess`、`noEmit`、JSX 由 `hono/jsx` 提供 | `package.json`、`tsconfig.json` |
+| Node.js | 24（LTS） | `.nvmrc` |
+| 套件管理 | npm（`package.json`＋`package-lock.json`），ES modules | `package.json` |
+| 執行 TypeScript | `tsx` 直接執行，不先編譯 | `package.json` scripts |
 
-Hono + `@hono/node-server` + Hono JSX（`tsconfig.json` 已設 `jsxImportSource: "hono/jsx"`）、Drizzle ORM + better-sqlite3（`data/app.db`）、`@octokit/rest`、手寫 `public/style.css`（`vision.md` §7）。
+## 框架與函式庫
 
-## 禁用（專案規則）
+執行期與開發套件的完整版本表見 `dependencies.md`。主要選擇：
 
-Express、NestJS、Next.js、Prisma、TypeORM、字串拼接 SQL、`any`、LangChain 等 agent 框架、JWT／OAuth 套件、Docker、CI/CD、yarn／pnpm、React／Vue、Vite／webpack。目前依賴皆符合。
+- Web：Hono＋`@hono/node-server`，Hono JSX 伺服器端渲染。
+- 資料：Drizzle ORM＋better-sqlite3，SQLite 檔案 `data/app.db`。
+- 驗證：zod。
+- 前端：無框架、無前端 JavaScript、無前端 build；單一手寫 `public/style.css`。
+- 測試：Vitest；HTTP 以 Hono `app.request()` 測試。
+- 品質：ESLint（typescript-eslint）、Prettier。
+- GitHub：目前只有示範 client；規格指定的 `@octokit/rest` 尚未安裝。
 
-## 設定（環境變數，`.env.example`）
+## 安裝與執行
 
-`GITHUB_TOKEN`、`GITHUB_REPO`、`SECURITY_AGENT_ENABLED`（預設 false）、`SECURITY_AGENT_ALLOWED_OWNERS`、`SECURITY_AGENT_SPACE_ID`、`SECURITY_AGENT_REGION`（預設 us-east-1）、`SECURITY_AGENT_PLUGIN_DIR`。目前只有 `scripts/scan-once.ts` 讀取；尚無集中的設定載入模組（`src/config.ts` 預定）。
+```bash
+npm install
+cp .env.example .env    # 選擇性
+npm run dev             # 開 http://127.0.0.1:3000
+```
+
+- 主機與埠固定為 `127.0.0.1:3000`，不能用環境變數修改；埠被占用時印「127.0.0.1:3000 已被其他程式使用，請先關閉它」並結束（`src/server.ts:20-22`、`:112-120`）。
+- 第一次啟動自動建立 `data/` 與資料表，並載入 10 筆種子資料；終端機印「種子資料已載入：10 筆」「VulnTrack 已啟動：http://127.0.0.1:3000」（`src/logger.ts`）。
+- 重設資料：停止伺服器、刪除 `data/app.db*` 後重新啟動。
+- Ctrl+C 會關閉伺服器與資料庫連線。
+
+## 環境變數（`.env`）
+
+`.env` 由 Node 內建 `process.loadEnvFile` 讀取，不存在時視為全部未設定；`.env` 已列入 `.gitignore`，範本是 `.env.example`。
+
+| 變數 | 格式 | 範本值 | 用途 |
+|---|---|---|---|
+| `GITHUB_TOKEN` | GitHub fine-grained personal access token（只授權示範 repo 的 Issues 讀寫、Pull requests 唯讀、Dependabot alerts 唯讀） | `dummy-token-for-skeleton` | 判斷 GitHub 是否已設定；正式 client 完成後用於呼叫 GitHub |
+| `GITHUB_REPO` | `owner/repo` | `your-account/juice-shop` | 目標 repo；示範警示網址也用它組成 |
+
+兩者都要有非空值才算已設定（`src/settings.ts:25-29`）。骨架階段不論 token 為何都用不連網的示範 client，所以複製範本後即可示範同步；沒有 `.env` 時按同步會顯示「尚未設定 GitHub token 或 repo」。
+
+## 測試與品質指令
+
+| 指令 | 內容 |
+|---|---|
+| `npm test` | `vitest run` |
+| `npm run test:watch` | `vitest` |
+| `npm run typecheck` | `tsc --noEmit`（等同 `npx tsc --noEmit`） |
+| `npm run lint`／`npm run lint:fix` | `eslint .`／`eslint . --fix` |
+| `npm run format`／`npm run format:check` | `prettier --write .`／`prettier --check .` |
+| `npm run check` | 依序 typecheck → lint → format:check → test |
+
+開 PR 前要求 `npm test`、`npx tsc --noEmit`、Prettier、ESLint 全部通過（`CLAUDE.md`）。本專案沒有 CI。
