@@ -3839,3 +3839,50 @@
 **Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-vulntrack-build/inception/refined-mockups/refined-mockups-questions.md","entries":{"Q1":"8663f03dc8d02b6d","Q2":"e961a16f2c507e5d","Q3":"7aeda7bfb616c8b6","Q4":"34e142c8c6b7dfc8","Q5":"26696178e40cb559","Q6":"2ce761f48961f358","Consolidated Summary Confirmation":"bd3c35d5324864ed"}}
 
 ---
+
+## Question Asked
+**Timestamp**: 2026-12-14T08:00:39Z
+**Event**: QUESTION_ASKED
+**Question Id**: e035b374
+**Question Type**: new-work-routing
+**Question Chat**: 05ecd239-7844-4838-9cef-058219e911af
+**Question Shows**: sha256:e403c10733a9b9f8d70a547acab2b30b9224e1fa7d2a7dc897904de44bbcb371
+**Stage**: domain-design
+**Options**: ["Part of the active work","Separate new piece of work","Reshape the active work"]
+**State Digest**: 657d40a7d2f140a08f629c5d5468ffeca5d39ebe0eb0fb16dd061b2262d92b2c
+**Question Text SHA-256**: 3d0148eb220c251a47846b4bf489f8aa95562f3d3129ae7c5e1894e034814bf7
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T08:00:59Z
+**Event**: HUMAN_TURN
+**Session**: 05ecd239-7844-4838-9cef-058219e911af
+**Origin**: person
+**Source**: picker
+**Open Question**: new-work-routing
+**Picked**: ["Separate new piece of work"]
+**Message Id**: a90a9aec
+**Open Questions**: e035b374
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-vulntrack-build/inception/refined-mockups/refined-mockups-questions.md","entries":{"Q1":"8663f03dc8d02b6d","Q2":"e961a16f2c507e5d","Q3":"7aeda7bfb616c8b6","Q4":"34e142c8c6b7dfc8","Q5":"26696178e40cb559","Q6":"2ce761f48961f358","Consolidated Summary Confirmation":"bd3c35d5324864ed"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T08:00:59Z
+**Event**: QUESTION_REPLIED
+**Session**: 05ecd239-7844-4838-9cef-058219e911af
+**Question**: There's already a workflow in progress: "讀取 ./vision.md，依它描述的內容建置專案". You said: "我開獨立的需求流程與骨架功能分開". What should I do?
+**Reply**: Separate new piece of work
+**Options**: ["Separate new piece of work","Part of the active work","Reshape the active work"]
+
+---
+
+## Request Routed
+**Timestamp**: 2026-12-14T08:01:02Z
+**Event**: REQUEST_ROUTED
+**Request**: e035b374
+**Session**: 05ecd239-7844-4838-9cef-058219e911af
+**Message Id**: a90a9aec
+
+---

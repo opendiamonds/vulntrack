@@ -46,6 +46,7 @@ GitHub 回傳錯誤（例如 401）時顯示的錯誤訊息（`/?notice=sync_err
 - **種子資料**：第一次啟動、資料庫是空的時候，自動載入 10 筆虛構的人工發現漏洞（P1～P4 都有）。
 - **同步 GitHub**：按下按鈕後，從不連網的示範資料匯入一筆「待分級」的 Dependabot 漏洞，以來源網址去重；目前還沒有連到真正的 GitHub。結果分成三種訊息：同步完成、尚未設定 token、同步失敗。
 - **共同版面**：頁首、主要導覽、「跳到主要內容」連結，以及窄螢幕樣式。
+- **AWS Security Agent 掃描（實驗功能，尚無畫面）**：`src/securityAgent/` 已有依 GitHub URL 掃描、解析報告、對應並去重漏洞的模組。目前只能用開發指令手動跑一次：`npx tsx scripts/scan-once.ts https://github.com/<owner>/<repo>`，結果寫到 `data/scans/last-run.json`，不寫入資料庫。需要先設定下方的 `SECURITY_AGENT_*` 變數，而且會呼叫真正的 AWS 服務。
 
 ### 規劃中（尚未實作）
 
@@ -56,6 +57,7 @@ GitHub 回傳錯誤（例如 401）時顯示的錯誤訊息（`/?notice=sync_err
 - 新增／編輯漏洞的表單
 - 總覽頁
 - 真正的 GitHub 串接（Dependabot 警示、AWS Security Agent 審查意見）
+- AWS Security Agent 掃描與上傳報告的頁面
 - 一鍵開 GitHub Issue
 - PR 關閉 Issue 後自動回寫「已修復」
 
@@ -94,12 +96,18 @@ npm run dev
 
 複製 `.env.example` 為 `.env` 後填寫。
 
-| 變數           | 格式                                      | 用途                                                 |
-| -------------- | ----------------------------------------- | ---------------------------------------------------- |
-| `GITHUB_TOKEN` | GitHub fine-grained personal access token | 判斷 GitHub 是否已設定；之後串接真正的 GitHub 時使用 |
-| `GITHUB_REPO`  | `owner/repo`                              | 要同步的目標 repo                                    |
+| 變數                            | 格式                                      | 用途                                                         |
+| ------------------------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| `GITHUB_TOKEN`                  | GitHub fine-grained personal access token | 判斷 GitHub 是否已設定；之後串接真正的 GitHub 時使用         |
+| `GITHUB_REPO`                   | `owner/repo`                              | 要同步的目標 repo                                            |
+| `SECURITY_AGENT_ENABLED`        | `true`／`false`                           | 是否啟用「依 GitHub URL 自動掃描」（實驗功能，預設 `false`） |
+| `SECURITY_AGENT_ALLOWED_OWNERS` | 以逗號分隔的 GitHub 帳號                  | 允許掃描的帳號白名單                                         |
+| `SECURITY_AGENT_SPACE_ID`       | `as-...`                                  | AWS Security Agent 的 Agent Space 編號                       |
+| `SECURITY_AGENT_REGION`         | AWS 區域，例如 `us-east-1`                | Agent Space 所在的區域                                       |
+| `SECURITY_AGENT_PLUGIN_DIR`     | 目錄路徑                                  | AWS Security Agent plugin 的安裝目錄                         |
 
-- 兩個變數都要有非空值，才算「已設定」。
+- `GITHUB_TOKEN`、`GITHUB_REPO` 兩個都要有非空值，才算「已設定」。
+- `SECURITY_AGENT_*` 只有手動掃描（`scripts/scan-once.ts`）會用到；沒有設定時，列表與同步照常運作。
 - 目前同步使用不連網的示範資料，`.env.example` 裡的範本值就能示範同步。
 - 之後串接真正的 GitHub 時，token 只授權示範 repo 的 Issues 讀寫、Pull requests 唯讀、Dependabot alerts 唯讀。
 - `.env` 已列入 `.gitignore`，**不可提交**；也不要把任何 token 貼進 repo、Issue 或 PR。
@@ -145,7 +153,9 @@ npm run dev
 │   ├── sources/         漏洞來源清單
 │   ├── sync/            同步 GitHub
 │   ├── github/          開發用的示範 GitHub client
+│   ├── securityAgent/   AWS Security Agent 掃描、報告解析與漏洞對應（實驗功能）
 │   └── web/             共同版面與頁面路由
+├── scripts/             開發用指令（scan-once.ts：手動跑一次掃描）
 ├── public/style.css     唯一的樣式表
 ├── test/                Vitest 測試（依 src 分資料夾，另有 fakes/、helpers/）
 ├── docs/                架構總覽、截圖等專案文件
