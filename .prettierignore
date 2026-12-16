@@ -6,3 +6,4 @@ aidlc/
 .claude/
 docs/
 *.md
+!README.md
