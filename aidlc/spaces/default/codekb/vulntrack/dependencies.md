@@ -1,69 +1,72 @@
-# Dependencies — VulnTrack
+# 依賴關係（Dependencies）
 
-外部套件與版本見 `technology-stack.md`；這裡記錄誰用了什麼，以及內部模組之間的相依。
+## 外部依賴（直接使用處）
 
-## 外部套件的使用位置
+版本見 `technology-stack.md`。
 
 | 套件 | 使用的檔案 |
 |---|---|
-| hono | `src/app.ts`、`src/web/**`、`src/securityAgent/web/routes.tsx` |
+| hono | `src/app.ts`、`src/web/layout.tsx`、`src/web/routes/*`、`test/helpers/createTestApp.ts` |
 | @hono/node-server | `src/server.ts`（`serve`）、`src/app.ts`（`serveStatic`） |
-| drizzle-orm | `src/db/**`、`src/registry/vulnRegistry.ts`、`src/securityAgent/drizzle/**`、`src/contracts/app.ts`（型別） |
+| drizzle-orm | `src/db/*`、`src/registry/vulnRegistry.ts`、`src/contracts/app.ts`（型別）、`test/db/ensureSchema.test.ts` |
 | better-sqlite3 | `src/db/open.ts`、`src/contracts/app.ts`（型別） |
 | zod | `src/web/listQuery.ts`、`src/securityAgent/report.ts` |
-| Node 內建 | `node:url`（app）、`node:fs`／`node:path`（db/open）、`node:crypto`（scanService）、`node:child_process`／`node:fs/promises`（adapters） |
+| node:child_process、node:fs/promises、node:path、node:crypto | `src/securityAgent/adapters.ts`、`scanService.ts`、`scripts/scan-once.ts`、`src/db/open.ts` |
 
-## 外部系統
+## 內部模組依賴
 
-| 系統 | 介面 | 目前狀態 |
-|---|---|---|
-| GitHub API | `GitHubClient`（C4） | 只有示範 client（不連網）與測試假 client |
-| git | `RepoCloner` → `GitCloner` | 網頁停用，只在 `scripts/scan-once.ts` 使用 |
-| Claude Code + AWS Security Agent plugin | `ScanRunner` → `ClaudeCodeRunner` | 同上 |
-| 檔案系統 | `ScanWorkspace` → `FsScanWorkspace`（`data/scans/`）、`data/app.db` | 使用中 |
-
-## 內部模組相依（adjacency list）
-
+```mermaid
+flowchart LR
+  server[server.ts] --> app[app.ts]
+  server --> db[db/]
+  server --> registry[registry/]
+  server --> seed[seed/]
+  server --> sync[sync/]
+  server --> github[github/]
+  server --> settings[settings.ts]
+  server --> logger[logger.ts]
+  server --> sources[sources/]
+  app --> routes[web/routes/]
+  app --> layout[web/layout.tsx]
+  routes --> layout
+  routes --> listQuery[web/listQuery.ts]
+  routes --> paths[web/paths.ts]
+  layout --> paths
+  registry --> db
+  registry --> triage[triage/]
+  registry --> dates[dates.ts]
+  triage --> dates
+  seed --> dates
+  sync --> dates
+  settings --> config[config.ts]
+  settings --> dates
+  contracts[contracts/]
+  app --> contracts
+  registry --> contracts
+  sync --> contracts
+  routes --> contracts
+  sa_scan[securityAgent/scanService] --> sa_imp[securityAgent/importer]
+  sa_scan --> sa_map[securityAgent/mapping]
+  sa_scan --> sa_rep[securityAgent/report]
+  sa_scan --> sa_url[securityAgent/targetUrl]
+  sa_scan --> sa_ports[securityAgent/ports]
+  sa_scan --> sa_crr[securityAgent/codeReviewRegistry]
+  sa_imp --> sa_map
+  sa_map --> sa_rep
+  sa_map --> sa_url
+  sa_adp[securityAgent/adapters] --> sa_ports
+  sa_adp --> sa_crr
+  sa_adp --> sa_rep
+  sa_crr --> sa_rep
+  script[scripts/scan-once.ts] --> sa_scan
+  script --> sa_adp
 ```
-server.ts            -> app, contracts/app, db/ensureSchema, db/open, github/demoGitHubClient, logger,
-                        registry/vulnRegistry, securityAgent/web/createScanWebDeps, seed/seedData,
-                        settings, sources/sourceCatalog, sync/skeletonSync
-app.ts               -> contracts/app, securityAgent/web/routes, web/layout, web/routes/{detail,list,sync,vulnNotFound}
-settings.ts          -> contracts/{settings,result}, config, dates
-logger.ts            -> contracts/logger
-dates.ts             -> contracts/domain
-contracts/app        -> contracts/{github,logger,registry,settings,sources,sync}, securityAgent/web/deps (型別)
-contracts/registry   -> contracts/{domain,result}
-contracts/statusWorkflow -> contracts/{domain,result,triage}
-db/schema/index      -> db/schema/vulnerabilities, securityAgent/drizzle/schema
-db/schema/vulnerabilities -> contracts/domain
-db/ensureSchema      -> contracts/app, db/schema/index
-registry/vulnRegistry -> contracts/*, dates, db/schema/index, triage/triageRules
-triage/triageRules   -> contracts/{domain,result,triage}, dates
-triage/triageMessages -> contracts/{result,triage}
-status/statusWorkflow -> contracts/{domain,result,statusWorkflow}, triage/triageRules
-seed/seedData        -> contracts/{domain,registry}, dates
-sync/skeletonSync    -> contracts/{domain,github,logger,registry,result,settings,sync}, dates
-web/layout           -> web/paths
-web/notFoundPage     -> web/layout, web/paths
-web/listQuery        -> contracts/notices
-web/routes/list      -> contracts/{app,domain,notices,sources}, triage/{triageMessages,triageRules}, web/{layout,listQuery,paths}
-web/routes/detail    -> contracts/{app,domain,sources}, triage/triageRules, web/{externalLink,layout,notFoundPage,paths,vulnId}
-web/routes/sync      -> contracts/{app,notices,result,sync}
-web/routes/vulnNotFound -> web/notFoundPage
-securityAgent/types  -> securityAgent/{mapping,targetUrl} (型別)
-securityAgent/importer -> securityAgent/{mapping,targetUrl,types}
-securityAgent/scanService -> securityAgent/{codeReviewRegistry,importer,mapping,ports,report,targetUrl,types}
-securityAgent/adapters -> securityAgent/{codeReviewRegistry,ports,report,targetUrl}
-securityAgent/drizzle/schema -> db/schema/vulnerabilities, securityAgent/types
-securityAgent/drizzle/scanStore -> contracts/{app,settings,domain,registry}, dates, securityAgent/{importer,mapping}, drizzle/schema
-securityAgent/web/createScanWebDeps -> contracts/*, securityAgent/{adapters,codeReviewRegistry,drizzle/scanStore,scanService,targetUrl}
-securityAgent/web/routes -> contracts/{app,domain}, web/{layout,paths}, securityAgent/{drizzle/scanStore,importer,report,scanService,types}
-scripts/scan-once    -> securityAgent/{adapters,codeReviewRegistry,importer,scanService,targetUrl}
-```
 
-## 觀察
+文字版：`server.ts` 是唯一組裝所有核心模組的地方；`app.ts` 只依賴路由、版面與 contracts。`registry/` 依賴 `db/`、`triage/`、`dates.ts`；所有核心模組都依賴 `contracts/`（只含型別與少量純函式，自身不依賴其他內部模組）。`src/securityAgent/` 自成一群，不匯入任何核心模組，核心也不匯入它；唯一使用者是 `scripts/scan-once.ts`。
 
-- 未發現循環匯入。`contracts/app.ts` 反向參照 `securityAgent/web/deps.ts` 的型別，`db/schema/index.ts` 參照掃描表，這兩處是主線對掃描模組僅有的相依（另加組裝處 `server.ts`、`app.ts`）。
-- `VulnRegistry` 的使用者：List Route、Detail Route、SkeletonSync、SeedData、Scan Store、`listSystems`。修改其介面會影響這些位置與 `test/registry/`、`test/helpers/createTestApp.ts`（`wrapRegistry`）。
-- 表單工作預計新增的相依：表單路由 → `contracts/{app,domain,registry,sources}`、`web/{layout,paths,vulnId,notFoundPage}`、zod；若加更新操作，`registry/vulnRegistry` → `triage/triageRules`（重算）與可能的 `status/statusWorkflow`（`checkEdit`）。
+- 循環依賴：未發現。`securityAgent/types.ts` 只做型別匯入（`mapping`、`targetUrl`），檔頭註明避免循環。
+- 測試依賴：`test/helpers/createTestApp.ts` 依賴 app、registry、seed、settings、sources、sync 與兩個 fakes。
+
+## Issue #18 會新增的依賴（預期）
+
+`web/routes/soc.tsx` → `layout`、`paths`、`contracts`、新的 SOC 解析與 `soc/inventory.ts`、`registry`（讀未關閉漏洞）；`db/schema/index.ts` → `db/schema/socReports.ts`；`contracts/app.ts` 的 `AppDeps` 新增 SOC store 欄位。不需新增外部套件（multipart 以 Hono 內建處理、驗證用 zod）。

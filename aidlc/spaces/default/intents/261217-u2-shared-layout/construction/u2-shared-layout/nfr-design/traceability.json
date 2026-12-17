@@ -1,0 +1,20 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-shared-layout",
+  "upstream_ids": ["NFR10.7", "NFR10.8", "NFR10.9", "NFR4.11", "NFR4.12", "NFR4.13", "NFR3.5", "NFR8.4", "NFR8.5", "NFR8.6", "NFR8.7", "NFR8.8", "NFR8.9"],
+  "coverage": [
+    { "id": "NFR10.7", "status": "OK", "target": "performance-design §1 純渲染元件；logical-components §2 依賴方向" },
+    { "id": "NFR10.8", "status": "OK", "target": "performance-design §2 單一樣式表與測試" },
+    { "id": "NFR10.9", "status": "OK", "target": "performance-design §3 列表頁查詢次數不變" },
+    { "id": "NFR4.11", "status": "OK", "target": "security-design §1 JSX 預設跳脫與跳脫測試" },
+    { "id": "NFR4.12", "status": "OK", "target": "security-design §2 不用 style/script；security.test.ts 與 components.test.ts" },
+    { "id": "NFR4.13", "status": "OK", "target": "security-design §3 rootPrefix 相對網址與預期值表" },
+    { "id": "NFR3.5", "status": "OK", "target": "security-design §4 元件不讀 process.env" },
+    { "id": "NFR8.4", "status": "OK", "target": "security-design §5.1 繁中螢幕閱讀器文字" },
+    { "id": "NFR8.5", "status": "OK", "target": "security-design §5.3 停用色變數（對比見 NFR Requirements §3）、§7 人工確認" },
+    { "id": "NFR8.6", "status": "OK", "target": "security-design §5.2 擴大焦點選擇器與樣式表測試" },
+    { "id": "NFR8.7", "status": "OK", "target": "security-design §5.3 按鈕 44px、§5.4 767px 滿版與收緊的測試" },
+    { "id": "NFR8.8", "status": "OK", "target": "security-design §5.1 NoticeArea role 與前綴" },
+    { "id": "NFR8.9", "status": "OK", "target": "security-design §5.3 Button disabled 與 aria-describedby；SiteNav aria-current" }
+  ]
+}

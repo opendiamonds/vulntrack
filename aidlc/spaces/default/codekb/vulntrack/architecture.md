@@ -1,177 +1,124 @@
-# Architecture — VulnTrack
+# 架構（Architecture）
 
 ## Architecture Analysis
 
 ### System Overview
 
-VulnTrack 是單一 Node.js 程序的伺服器端渲染（SSR）網頁應用：Hono 處理 HTTP、Hono JSX 產生 HTML、Drizzle ORM 透過 better-sqlite3 讀寫本機 `data/app.db`。沒有前端 JavaScript（CSP `script-src 'none'`），所有互動都是 HTML 表單 POST 後以 303 重導或重畫頁面。外部系統（GitHub、git、Claude Code + AWS Security Agent plugin）一律經由介面（port）注入，測試換成假實作。
+單一 Node.js 程序：`src/server.ts` 讀 `.env` → 建立設定、示範 GitHub client、logger → 開 SQLite（`data/app.db`，WAL、`foreign_keys = ON`）→ `ensureSchema` → 空資料庫時載種子 → 組 `AppDeps` → `createApp(deps)` → 只在 `127.0.0.1:3000` 監聽。頁面以 Hono JSX 在伺服器端渲染，沒有前端 JavaScript。`src/securityAgent/` 是尚未接進 `AppDeps` 的獨立領域模組。
 
 ### Architectural Style
 
-**模組化單體（modular monolith）＋ ports and adapters**，證據：
-
-- 單一套件、單一程序（`src/server.ts` 組裝並 `serve()`）。
-- `src/contracts/` 集中定義所有元件介面（C1～C15 編號），實作分散在 `src/registry/`、`src/triage/`、`src/status/`、`src/sync/`、`src/github/`、`src/securityAgent/`。
-- 組裝根（composition root）：`src/server.ts` 建立依賴 → `AppDeps` → `createApp(deps)`；路由只從 `deps` 取服務（`src/app.ts` 檔頭）。
-- 每個畫面模組匯出 `register(app, deps)`，在 `createApp` 加一行呼叫（NFR7.4）。
-- 純規則層（`triageRules`、`statusWorkflow`）不碰資料庫、時鐘與網路。
-- 單一寫入者：`VulnRegistry` 是唯一讀寫 `vulnerabilities` 表的元件（ADR-002）；掃描模組也經由它寫入漏洞。
+分層的模組化單體（modular monolith），採 ports-and-adapters：`src/contracts/` 定義介面與型別，具體實作在各資料夾，`createApp(deps)` 只從注入的 `deps` 取服務（`src/app.ts` 檔頭）。預期中的失敗以結果型別 `Result<T, R>`（`src/contracts/result.ts`）回傳，只有程式錯誤才 throw。
 
 ### Component Relationships
 
 ```mermaid
-flowchart TD
-  Server["server.ts<br/>組裝根"] --> App["app.ts<br/>createApp"]
-  Server --> Settings["settings.ts<br/>AppSettings / Clock"]
-  Server --> DemoGH["github/demoGitHubClient"]
-  Server --> DB["db/open + ensureSchema"]
-  Server --> Seed["seed/seedData"]
-  Server --> ScanWebDeps["securityAgent/web/createScanWebDeps"]
-  App --> ListRoute["web/routes/list"]
-  App --> SyncRoute["web/routes/sync"]
-  App --> ScanRoutes["securityAgent/web/routes"]
-  App --> DetailRoute["web/routes/detail"]
-  App --> NotFound["web/routes/vulnNotFound"]
-  App --> Static["serveStatic public/"]
-  ListRoute --> Registry["registry/vulnRegistry"]
-  DetailRoute --> Registry
-  SyncRoute --> Sync["sync/skeletonSync"]
-  Sync --> DemoGH
+flowchart TB
+  Browser["瀏覽器"] -->|HTTP| App["App Assembly<br/>src/app.ts"]
+  Server["Server Bootstrap<br/>src/server.ts"] --> App
+  Server --> DB["Database Layer<br/>src/db/"]
+  App --> ListRoute["List Route<br/>GET /"]
+  App --> SyncRoute["Sync Route<br/>POST /sync"]
+  App --> Static["serveStatic<br/>public/"]
+  ListRoute --> Layout["Web Layout"]
+  ListRoute --> Registry["VulnRegistry"]
+  ListRoute --> Sources["SourceCatalog"]
+  SyncRoute --> Sync["SkeletonSync"]
+  Sync --> GitHub["DemoGitHubClient"]
   Sync --> Registry
-  Seed --> Registry
-  ScanRoutes --> ScanService["securityAgent/scanService"]
-  ScanService --> Importer["securityAgent/importer + mapping + report"]
-  Importer --> ScanStore["securityAgent/drizzle/scanStore"]
-  ScanStore --> Registry
-  ScanStore --> DB
-  Registry --> Triage["triage/triageRules"]
-  Registry --> Sources["sources/sourceCatalog"]
+  Sync --> Settings["Settings and Clock"]
+  Registry --> Triage["TriageRules"]
   Registry --> DB
-  Status["status/statusWorkflow"] --> Triage
-  ListRoute --> Layout["web/layout + paths"]
-  DetailRoute --> Layout
-  ScanRoutes --> Layout
+  Seed["SeedData"] --> Registry
+  ScanSvc["Scan Service"] --> Importer["Scan Importer"]
+  ScanSvc --> Adapters["Scan Adapters"]
+  ScanSvc --> CRR["Code Review Registry"]
+  Importer --> Mapping["Finding Mapping"]
+  ScanSvc --> Report["Report Parser"]
+  Script["Dev Scripts<br/>scan-once.ts"] --> ScanSvc
 ```
 
-文字版：`server.ts` 建立設定、示範 GitHub client、資料庫、種子資料與掃描依賴，交給 `createApp`。`createApp` 依序註冊列表、同步、掃描、詳細頁、萬用 404 與靜態檔。列表與詳細頁讀 `VulnRegistry`；同步經 `skeletonSync` 呼叫 GitHub client 後寫入 `VulnRegistry`；掃描頁經 `ScanService` → importer → `DrizzleScanStore`，漏洞仍經 `VulnRegistry` 寫入。`VulnRegistry` 寫入時呼叫 `triageRules` 算優先級與期限。`statusWorkflow` 目前沒有被任何路由使用。
+文字版：瀏覽器只與 `createApp` 組出的 Hono app 溝通；app 依序套用安全標頭、錯誤處理，註冊列表與同步兩個路由，最後是靜態檔 catch-all。列表路由讀 `VulnRegistry`，同步路由經 `SkeletonSync` 呼叫示範 GitHub client 後寫回 `VulnRegistry`；`VulnRegistry` 是唯一讀寫 `vulnerabilities` 表的元件，寫入時以 `TriageRules` 算優先級與期限。AWS Security Agent 掃描模組自成一組（Scan Service → Adapters／Importer／Report／Mapping／Code Review Registry），目前只由 `scripts/scan-once.ts` 使用，與 HTTP 及資料庫沒有連線。
 
 ### Data Flow
 
-1. **讀取**：HTTP 請求 → 路由 → `deps.registry.list()` / `getById()` → Drizzle 查詢 → JSX 渲染（文字自動跳脫）→ HTML。
-2. **寫入（漏洞）**：來源（種子、同步、掃描匯入，之後的表單）→ `NewVulnerabilityInput` → `VulnRegistry.create(input, today, origin)` → 驗證必填、日期、來源、初始狀態 → `computePriority` + `computeDueDate` → INSERT。
-3. **結果回報**：預期中的失敗以 `Result`（`{ ok: false, reason, fields? }`）往回傳；路由轉成 303 重導（網址只帶代碼與非負整數，`buildNoticeUrl`）或 400 重畫表單；程式錯誤由 `app.onError` 回 500 一般錯誤頁並記錄錯誤類別與路由樣式。
-4. **啟動**：`.env` → 設定 → 開 DB（WAL、foreign_keys）→ `ensureSchema`（CREATE／ADD COLUMN／CREATE INDEX，單一交易）→ 空 DB 時種子 → 把上次殘留的 running 掃描標為 interrupted → 只監聽 127.0.0.1:3000。
+- 讀：`GET /` → `parseListQuery`（zod，不合法欄位忽略）→ `registry.list()` → JSX（自動跳脫）→ HTML。
+- 寫：`POST /sync` → `settings.github()` → `githubClient.listOpenDependabotAlerts()` → 全部讀完才寫 → `registry.create(..., "sync")` → 303 重導到 `buildNoticeUrl(...)`，畫面依代碼查固定訊息（`contracts/notices.ts`）。
+- 掃描：URL 白名單驗證 → 建「進行中」紀錄 → 背景 clone／審查（60 分鐘逾時）→ `parseReport`（1 MB、JSON、zod）→ `toCandidates`（只取 ACTIVE、去重）→ `importScanResult` 單一交易寫入 → 一定清理 `data/scans/<scanId>/`。
 
 ### Key Design Decisions
 
-| 決策 | 內容 | 影響 |
-|---|---|---|
-| ADR-002 單一寫入者 | 只有 `VulnRegistry` 讀寫漏洞表 | 新增 `update` 等操作都要加在 contracts 與 registry；掃描模組不能直接寫漏洞表 |
-| ADR-008 寫入時計算 | `priority`、`dueDate` 在寫入時算好存下，不在讀取時算 | 編輯分級欄位或發現日時必須重算；列表排序直接用欄位 |
-| ADR-004 全有或全無同步 | 先取回所有 GitHub 資料，失敗就不寫入 | 同步失敗不留下部分資料 |
-| 結果型別取代例外 | `Result<T, R>`、`fail`、`failAll`；錯誤代碼與繁中訊息分開（`*Messages.ts`） | 表單錯誤摘要可由 `fields` 與訊息表組出 |
-| 路由順序 | `/vulns/:id/*` 萬用 404 也比對 `/vulns/:id` 本身 | `/vulns/new` 要在 `registerDetail` 之前；`/vulns/:id` 的 GET／POST 子路由要在 `registerVulnNotFound` 之前 |
-| 相對網址 | 頁面內所有站內網址由 `rootPrefix(c.req.path)` 算出 | 新頁面與表單 `action` 也要用相對前綴，轉址網址下才可用 |
-| 安全標頭 | 全站 CSP（`default-src 'self'`、`script-src 'none'`、`form-action 'self'`）、`X-Frame-Options: DENY`、`no-referrer` | 不能用 inline style、`<style>` 或 JavaScript；CSRF 為已接受風險 |
-| schema 自動補齊 | `ensureSchema` 只建表、補欄位、建索引，不刪改 | 新欄位必須可為空或有常數預設值 |
-| 外部依賴以 port 注入 | GitHub client、cloner、runner、workspace、clock、logger 皆可替換 | 測試完全不連外 |
+- **路由擴充點**：每個路由模組匯出 `register(app: Hono, deps: AppDeps)`，在 `src/app.ts` 的 `serveStatic` 之前加一行呼叫（NFR7.4）。`AppDeps` 只新增欄位，不改既有欄位。
+- **建表方式**：不做 migration；`ensureSchema` 以 `src/db/schema/index.ts` 的 `registeredTables` 為唯一來源，表不存在就 `CREATE TABLE`，缺欄位就 `ADD COLUMN`，索引 `CREATE [UNIQUE] INDEX IF NOT EXISTS`，全部在一個 transaction。不支援 CHECK、帶 WHERE 的索引、運算式索引與 generated 欄位，會丟 `SchemaUpgradeError`。
+- **單一寫入者**：`vulnerabilities` 只由 `VulnRegistry` 讀寫（ADR-002）；優先級與期限寫入時算好存下（ADR-008）。
+- **安全標頭**：全域 `secureHeaders`，CSP `default-src 'self'`、`script-src 'none'`、`form-action 'self'`、`frame-ancestors 'none'`；不使用 inline style、`raw()`。
+- **相對網址**：頁面中的站內網址由 `rootPrefix(c.req.path)` 算出（`/`、`/soc` → `./`；`/soc/1` → `../`），讓程式編輯器轉址前綴下也能運作（FR9.1）。重導網址目前仍由 `buildNoticeUrl` 組成 `/?…`。
+- **紀錄**：`LogEvent` 是固定欄位的封閉聯集，型別上放不進自由文字（NFR9.2）。
+- **錯誤**：`app.onError` 回 500 繁中錯誤頁，只記錯誤類別與路由樣式；沒有自訂 `notFound`。
+- 選擇與替代方案：模組化單體＋port 注入（替代：每功能獨立服務，因只在本機執行、技術棧固定而不採用）；啟動時 `ensureSchema`（替代：drizzle-kit migration，`vision.md` §7 明定「不做 migration」）。
 
 ### Improvement Opportunities
 
-- `VulnRegistry.list()` 尚未實作篩選與分頁，而掃描模組的 `listSystems()`、`createdVulnerabilities()` 每次取全表；資料量小時可接受，U4 時可加專用查詢。
-- 掃描模組有自己的 `Severity` 與狀態字面值，與 `contracts/domain.ts` 不同，靠對照表轉換；可考慮統一。
-- `StatusWorkflow` 已完成但沒有接上畫面與 `status_changes` 表（U6）。
-- 沒有 CSRF 防護；若要加，在 `app.ts` 的 secureHeaders 之後加只檢查 POST 的 middleware。
+- 為未知路徑加繁中 `notFound` 頁（Issue #18 AC12 需要）。
+- 把 `src/securityAgent/` 接上 Drizzle store、`AppDeps` 與路由，並統一 `Severity`／狀態型別。
+- `buildNoticeUrl` 改為相對網址，與 FR9.1 一致。
+- `VulnRegistry.list()` 實作篩選（U4）。
 
 ## Interaction Diagrams
 
-### 1. 開啟列表（GET /）
+### 同步 GitHub（POST /sync）
 
 ```mermaid
 sequenceDiagram
   participant B as 瀏覽器
-  participant L as list.tsx
-  participant Q as listQuery (zod)
-  participant R as VulnRegistry
-  participant D as SQLite
-  B->>L: GET /?notice=sync&added=1
-  L->>Q: parseListQuery(query)
-  Q-->>L: 合法欄位（不合法者為 undefined）
-  L->>R: list({untriaged:false}, 1, today)
-  R->>D: SELECT ... ORDER BY priority IS NULL, priority, due_date, id
-  D-->>R: rows
-  R-->>L: { items, total }
-  L-->>B: 200 HTML（NoticeArea + 表格）
-```
-
-文字版：列表路由先以 zod 解析查詢參數（單一欄位不合法只忽略該欄位），再向 `VulnRegistry` 取全部漏洞並渲染。
-
-### 2. 同步 GitHub（POST /sync）
-
-```mermaid
-sequenceDiagram
-  participant B as 瀏覽器
-  participant S as sync.ts
-  participant Y as skeletonSync
+  participant R as Sync Route
+  participant S as SkeletonSync
+  participant St as Settings
   participant G as GitHubClient
-  participant R as VulnRegistry
-  B->>S: POST /sync
-  S->>Y: run(today)
-  Y->>Y: settings.github() 未設定 → fail(github_not_configured)
-  Y->>G: listOpenDependabotAlerts()
-  G-->>Y: Result<alerts>
-  Y->>R: existsBySourceKey("dependabot", url)
-  Y->>R: create(mapDependabotAlert(first), today, "sync")
-  Y-->>S: ok({added, fixed:0, securityAgentAccountUnset})
-  S-->>B: 303 → /?notice=sync&added=1&fixed=0[&sa_unset=1]
+  participant V as VulnRegistry
+  B->>R: POST /sync
+  R->>S: run(today)
+  S->>St: github()
+  alt 未設定 token 或 repo
+    S-->>R: fail(github_not_configured)
+    R-->>B: 303 /?notice=no_token
+  else 已設定
+    S->>G: listOpenDependabotAlerts()
+    alt GitHub 錯誤
+      S-->>R: fail(reason)
+      R-->>B: 303 /?notice=sync_error&reason=…
+    else 成功
+      S->>V: existsBySourceKey / create(…, "sync")
+      S-->>R: ok(added, fixed, saUnset)
+      R-->>B: 303 /?notice=sync&added=…
+    end
+  end
 ```
 
-文字版：同步先檢查設定，再取警示；任何失敗都以 notice 代碼重導（`no_token`、`sync_error&reason=…`），不回 500。
+文字版：瀏覽器送出同步表單；路由呼叫 `SkeletonSync.run`。未設定 GitHub 時直接重導帶 `no_token`；GitHub 回錯誤時不寫入、重導帶 `sync_error`；成功時以來源網址去重後寫入一筆待分級漏洞，重導帶新增筆數。預期中的失敗一律 303，不回 500。
 
-### 3. 上傳 AWS Security Agent 報告（POST /scans/upload）
+### 上傳 AWS Security Agent 報告（ScanService.upload，尚無 HTTP 路由）
 
 ```mermaid
 sequenceDiagram
-  participant B as 瀏覽器
-  participant W as scan routes
-  participant SV as ScanService
-  participant I as importer
-  participant ST as DrizzleScanStore
-  participant R as VulnRegistry
-  B->>W: POST /scans/upload (multipart: system, report)
-  W->>W: bodyLimit、parseBody、system 在清單內、readReportUpload
-  W->>SV: uploadForSystem(system, text)
-  SV->>SV: parseReport (1 MB, JSON, zod)
-  SV->>ST: createRunning(record)
-  SV->>I: importCompleted(candidates)
-  I->>ST: findExistingDedupKeys
-  I->>ST: finish(record, toCreate)
-  ST->>R: create(..., "sync")（同一交易）
-  ST-->>SV: ScanRecord
-  SV-->>W: ok({record})
-  W-->>B: 303 → ./<scanId>?notice=upload_done&added=n
+  participant C as 呼叫端（未來路由／scan-once）
+  participant Svc as ScanService
+  participant P as Report Parser
+  participant M as Finding Mapping
+  participant I as Scan Importer
+  participant Store as ScanImportStore
+  C->>Svc: upload(targetUrl, reportText)
+  Svc->>Svc: parseTargetUrl（白名單）
+  Svc->>P: parseReport（1 MB → JSON → zod）
+  alt 不合格
+    Svc-->>C: ok:false, reason
+  else 合格
+    Svc->>M: toCandidates（ACTIVE、去重）
+    Svc->>Store: createRunning
+    Svc->>I: importScanResult
+    I->>Store: findExistingDedupKeys / finish（單一交易）
+    Svc-->>C: ok:true, record
+  end
 ```
 
-文字版：表單錯誤回 400 並重畫表單；寫入失敗時整批不寫入、紀錄改為 failed（other），回 500 表單。
-
-### 4. 預定：新增漏洞表單（本工作，尚未實作）
-
-```mermaid
-sequenceDiagram
-  participant B as 瀏覽器
-  participant F as 表單路由（新）
-  participant Z as zod 表單 schema（新）
-  participant C as SourceCatalog
-  participant R as VulnRegistry
-  B->>F: GET /vulns/new
-  F->>C: listManualSources()
-  F-->>B: 200 表單
-  B->>F: POST /vulns (urlencoded)
-  F->>Z: 驗證欄位
-  Z-->>F: 欄位錯誤 → 400 重畫表單＋錯誤摘要
-  F->>R: create(input, today, "user")
-  R-->>F: fail(reason, fields) → 400 重畫 / ok(vuln)
-  F-->>B: 303 → 詳細頁（相對網址）
-```
-
-文字版：這是依既有元件推得的接點，不是既有程式。編輯（`GET /vulns/:id/edit`、`POST /vulns/:id`）還需要 `VulnRegistry` 新增更新方法，目前不存在。
+文字版：呼叫端先以 `readReportUpload` 從表單 Blob 取得文字（超過 1 MB 不讀），交給 `upload`。服務驗證 URL 與報告，對應成待匯入候選並去重，建立紀錄後以單一交易寫入；任何驗證失敗都回原因代碼，不寫入。這是 Issue #18「SOC 通報上傳」可以參考的解析與驗證流程。

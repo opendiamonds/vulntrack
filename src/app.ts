@@ -10,11 +10,14 @@ import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppDeps } from "./contracts/app";
 import { register as registerScans } from "./securityAgent/web/routes";
-import { renderErrorPage } from "./web/layout";
+import { renderErrorPage, renderNotFoundPage } from "./web/layout";
 import { register as registerDetail } from "./web/routes/detail";
 import { register as registerList } from "./web/routes/list";
+import { register as registerSoc } from "./web/routes/soc";
 import { register as registerSync } from "./web/routes/sync";
 import { registerEdit, registerNew } from "./web/routes/vulnForm";
+import { register as registerSystems } from "./web/routes/systems";
+import { register as registerTrends } from "./web/routes/trends";
 import { register as registerVulnNotFound } from "./web/routes/vulnNotFound";
 
 const publicDir = fileURLToPath(new URL("../public", import.meta.url));
@@ -53,6 +56,9 @@ export function createApp(deps: AppDeps): Hono {
 
   registerList(app, deps);
   registerSync(app, deps);
+  registerSystems(app, deps);
+  registerSoc(app, deps);
+  registerTrends(app, deps);
   registerScans(app, deps);
   // U7（Issue #12，C15）：`/vulns/new` 必須在詳細頁 `/vulns/:id` 之前，否則會被當成編號 "new"。
   registerNew(app, deps);
@@ -65,6 +71,9 @@ export function createApp(deps: AppDeps): Hono {
   registerVulnNotFound(app);
 
   app.get("*", serveStatic({ root: publicDir }));
+
+  // 全站繁中 404 頁（Issue #18 FR6.1）：未知路徑與 c.notFound() 都用這一頁。
+  app.notFound((c) => c.html(renderNotFoundPage(c.req.path), 404));
 
   return app;
 }

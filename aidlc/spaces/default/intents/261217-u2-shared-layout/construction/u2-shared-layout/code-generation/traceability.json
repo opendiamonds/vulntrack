@@ -1,0 +1,116 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-shared-layout",
+  "upstream_ids": [
+    "NFR1.13",
+    "NFR1.14",
+    "NFR2.5",
+    "NFR2.6",
+    "NFR3.5",
+    "NFR4.11",
+    "NFR4.12",
+    "NFR4.13",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR8.7",
+    "NFR8.8",
+    "NFR8.9",
+    "NFR8.10",
+    "NFR10.7",
+    "NFR10.8",
+    "NFR10.9"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.13",
+      "status": "OK",
+      "target": "test/web/components.test.ts"
+    },
+    {
+      "id": "NFR1.14",
+      "status": "OK",
+      "target": "public/style.css"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "src/web/components.tsx"
+    },
+    {
+      "id": "NFR2.6",
+      "status": "OK",
+      "target": "src/web/components.tsx"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "src/web/components.tsx"
+    },
+    {
+      "id": "NFR4.11",
+      "status": "OK",
+      "target": "test/web/components.test.ts"
+    },
+    {
+      "id": "NFR4.12",
+      "status": "OK",
+      "target": "test/web/components.test.ts"
+    },
+    {
+      "id": "NFR4.13",
+      "status": "OK",
+      "target": "src/web/components.tsx"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "test/web/components.test.ts"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "public/style.css"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "public/style.css"
+    },
+    {
+      "id": "NFR8.7",
+      "status": "OK",
+      "target": "test/web/styles.test.ts"
+    },
+    {
+      "id": "NFR8.8",
+      "status": "OK",
+      "target": "test/web/components.test.ts"
+    },
+    {
+      "id": "NFR8.9",
+      "status": "OK",
+      "target": "test/web/components.test.ts"
+    },
+    {
+      "id": "NFR8.10",
+      "status": "OK",
+      "target": "src/web/components.tsx"
+    },
+    {
+      "id": "NFR10.7",
+      "status": "OK",
+      "target": "src/web/components.tsx"
+    },
+    {
+      "id": "NFR10.8",
+      "status": "OK",
+      "target": "test/web/components.test.ts"
+    },
+    {
+      "id": "NFR10.9",
+      "status": "OK",
+      "target": "src/web/routes/list.tsx"
+    }
+  ]
+}

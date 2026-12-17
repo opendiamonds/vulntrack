@@ -4,21 +4,20 @@
  * 所有文字以 {value} 輸出（Hono JSX 預設跳脫），不使用 raw()（NFR4.1）；
  * 不用 inline style、<style> 或 JavaScript（CSP，NFR2）。
  * 指向本站的網址一律是由 requestPath 算出的相對網址，轉址網址下也能載入（FR9.1）。
+ * U2 u2-shared-layout：導覽改用 SiteNav（R1、NFR4.13、NFR8.9）；NoticeArea 加可選標題與
+ * 螢幕閱讀器前綴（R2、NFR4.11、NFR8.4、NFR8.8）；只依參數渲染（NFR10.7）。
  */
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
+import { SiteNav, type NavItem } from "./components";
 import { rootPrefix } from "./paths";
+
+export type { NavItem } from "./components";
 
 /** 在頁面前加上 DOCTYPE（讓瀏覽器以標準模式顯示）；頁面本身仍由 JSX 跳脫輸出。 */
 export function renderDocument(page: Child) {
   return html`<!DOCTYPE html>${page}`;
 }
-
-/**
- * 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來。
- * "new"（新增漏洞）由 261217-dev2-vuln-forms（Issue #12：AC6.1.9、FR5.1）新增。
- */
-export type NavItem = "list" | "scans" | "new";
 
 export function Layout({
   title,
@@ -50,32 +49,7 @@ export function Layout({
             <a href={prefix} class="site-name">
               VulnTrack
             </a>
-            <nav class="site-nav" aria-label="主要導覽">
-              <ul>
-                <li>
-                  <a href={prefix} aria-current={current === "list" ? "page" : undefined}>
-                    漏洞列表
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`${prefix}scans`}
-                    aria-current={current === "scans" ? "page" : undefined}
-                  >
-                    掃描
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href={`${prefix}vulns/new`}
-                    aria-current={current === "new" ? "page" : undefined}
-                    data-testid="nav-new-vuln"
-                  >
-                    新增漏洞
-                  </a>
-                </li>
-              </ul>
-            </nav>
+            <SiteNav current={current} prefix={prefix} />
           </div>
         </header>
         <main id="main" class="site-main">
@@ -93,13 +67,23 @@ export type NoticeTone = "success" | "warning" | "error";
  * 訊息區：依 notices.ts 查出的訊息行；沒有訊息時不輸出。
  * 種類以根元素 class 表示，錯誤用 role="alert"，其他用 role="status"（FR5.3）。
  * 根元素內不巢狀 <div>，每行是不帶屬性的 <p>（NFR3）。
+ * 第一個子節點是只給螢幕閱讀器的前綴（R2.3、NFR8.4）；有 title 時接著粗體標題（R2.2）。
  */
+const noticePrefix: Record<NoticeTone, string> = {
+  success: "成功：",
+  warning: "提醒：",
+  error: "錯誤：",
+};
+
 export function NoticeArea({
   lines,
   tone = "success",
+  title,
 }: {
   lines: readonly string[];
   tone?: NoticeTone;
+  /** 粗體標題（可選）。 */
+  title?: string;
 }) {
   if (lines.length === 0) return null;
   return (
@@ -108,6 +92,12 @@ export function NoticeArea({
       data-testid="notice"
       role={tone === "error" ? "alert" : "status"}
     >
+      <span class="visually-hidden">{noticePrefix[tone]}</span>
+      {title ? (
+        <p class="notice-title">
+          <strong>{title}</strong>
+        </p>
+      ) : null}
       {lines.map((line) => (
         <p>{line}</p>
       ))}
@@ -123,6 +113,22 @@ export function renderErrorPage(requestPath = "/") {
   return renderDocument(
     <Layout title="發生錯誤" requestPath={requestPath}>
       <h1>發生錯誤，請稍後再試</h1>
+      <p>
+        <a href={rootPrefix(requestPath)}>回到漏洞列表</a>
+      </p>
+    </Layout>,
+  );
+}
+
+/**
+ * 全站 404 頁（Issue #18 FR6.1）：所有未知路徑與不存在的 SOC 通報共用。
+ * 不顯示請求路徑本身；requestPath 只用來算相對網址。
+ */
+export function renderNotFoundPage(requestPath = "/") {
+  return renderDocument(
+    <Layout title="找不到頁面" requestPath={requestPath}>
+      <h1>找不到頁面</h1>
+      <p>這個網址沒有對應的頁面，可能已被移除或網址有誤。</p>
       <p>
         <a href={rootPrefix(requestPath)}>回到漏洞列表</a>
       </p>

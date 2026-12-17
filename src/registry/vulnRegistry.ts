@@ -5,9 +5,15 @@
  * update（261217-dev2-vuln-forms，Issue #12：US6.2 AC6.2.1、AC6.2.2、AC6.2.8、AC6.2.9，
  * US2.3 AC2.3.1～AC2.3.3、AC2.3.5；FR6.1、FR6.2、契約 C7 的 8 個步驟）。
  */
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { AppDatabase } from "../contracts/app";
-import type { IsoDate, Vulnerability, VulnStatus } from "../contracts/domain";
+import {
+  openVulnStatuses,
+  type IsoDate,
+  type Priority,
+  type Vulnerability,
+  type VulnStatus,
+} from "../contracts/domain";
 import type {
   CreateOrigin,
   CreateVulnerabilityReason,
@@ -15,6 +21,7 @@ import type {
   ListFilters,
   NewVulnerabilityInput,
   UpdateVulnerabilityReason,
+  SystemSummary,
   VulnDetail,
   VulnList,
   VulnRegistry,
@@ -25,6 +32,7 @@ import { compareDates, isIsoDate } from "../dates";
 import { vulnerabilities } from "../db/schema/index";
 import { checkEdit } from "../status/statusWorkflow";
 import { computeDueDate, computePriority } from "../triage/triageRules";
+import { sortSystemSummaries } from "./systemSummary";
 
 export interface VulnRegistryOptions {
   db: AppDatabase;
@@ -61,6 +69,18 @@ function collectEditFieldReasons(
     fields.discoveredOn = "discovered_after_today";
   }
   return { reasons, fields };
+}
+
+/**
+ * 條件計數：符合條件的列算 1（261217-systems-summary FR6）。
+ * 條件由 Drizzle 運算子產生，值以參數傳入，不拼字串。
+ */
+function countWhere(condition: SQL | undefined): SQL<number> {
+  return sql<number>`coalesce(sum(case when ${condition} then 1 else 0 end), 0)`.mapWith(Number);
+}
+
+function countPriority(priority: Priority): SQL<number> {
+  return countWhere(eq(vulnerabilities.priority, priority));
 }
 
 export function createVulnRegistry({
@@ -166,6 +186,31 @@ export function createVulnRegistry({
         .limit(1)
         .get();
       return row !== undefined;
+    },
+
+    summarizeOpenBySystem(): SystemSummary[] {
+      // FR2.1、FR2.2：只計未關閉狀態；FR2.5：以儲存的字串完全相同分組。
+      const rows = db
+        .select({
+          affectedSystem: vulnerabilities.affectedSystem,
+          p1: countPriority("P1"),
+          p2: countPriority("P2"),
+          p3: countPriority("P3"),
+          p4: countPriority("P4"),
+          // FR2.3：待分級（priority 為 null）。
+          untriaged: countWhere(isNull(vulnerabilities.priority)),
+        })
+        .from(vulnerabilities)
+        .where(inArray(vulnerabilities.status, [...openVulnStatuses]))
+        .groupBy(vulnerabilities.affectedSystem)
+        .all();
+      // FR2.4：合計為五欄之和；FR3：排序在純函式中完成。
+      return sortSystemSummaries(
+        rows.map((row) => ({
+          ...row,
+          total: row.p1 + row.p2 + row.p3 + row.p4 + row.untriaged,
+        })),
+      );
     },
 
     getById(id: number): Result<VulnDetail, "not_found"> {

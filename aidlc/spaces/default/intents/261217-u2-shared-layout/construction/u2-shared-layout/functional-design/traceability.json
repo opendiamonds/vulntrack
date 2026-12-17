@@ -1,0 +1,22 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-shared-layout",
+  "upstream_ids": ["NFR2", "NFR4", "NFR8"],
+  "coverage": [
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "functional-spec §3 介面補充、§5 錯誤處理（元件參數以型別約束，不用 any）"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "functional-spec R2、R3（訊息與標籤文字經 Hono JSX 跳脫輸出，不使用原始 HTML）"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "functional-spec R1～R4（導覽、前綴「成功：」「提醒：」「錯誤：」、「優先級」「待分級」皆為繁體中文；識別字 camelCase／PascalCase）"
+    }
+  ]
+}

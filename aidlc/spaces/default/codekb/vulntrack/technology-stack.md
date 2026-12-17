@@ -1,64 +1,46 @@
-# Technology Stack — VulnTrack
+# 技術棧（Technology Stack）
+
+版本為 `package.json` 宣告的範圍（未開 `package-lock.json`）。套件用途與依賴方向見 `dependencies.md`。
 
 ## 語言與執行環境
 
 | 項目 | 版本／設定 | 來源 |
 |---|---|---|
+| TypeScript | ^6.0.3；`strict`、`noUncheckedIndexedAccess`、`noImplicitOverride`、`noFallthroughCasesInSwitch`、`isolatedModules`；target／lib ES2023；`module: ESNext`、`moduleResolution: Bundler`；`jsx: react-jsx`、`jsxImportSource: hono/jsx`；`noEmit` | `tsconfig.json` |
 | Node.js | 24 LTS | `.nvmrc` |
-| TypeScript | ^6.0.3；`strict`、`noUncheckedIndexedAccess`、`noImplicitOverride`、`noFallthroughCasesInSwitch`；`target`／`lib` ES2023；`module` ESNext、`moduleResolution` Bundler；`jsx: react-jsx` + `jsxImportSource: hono/jsx`；`noEmit` | `tsconfig.json` |
-| 模組格式 | ESM（`"type": "module"`） | `package.json` |
-| 執行方式 | `tsx` 直接執行（無建置產物） | `npm run dev` |
-| 套件管理 | npm（只用 npm；提交 `package-lock.json`） | `package.json`、`project.md` |
+| 模組系統 | ESM（`"type": "module"`） | `package.json` |
+| 執行 TS | tsx ^4.23.16（`npm run dev` = `tsx src/server.ts`），不編譯 | `package.json` |
+| 套件管理 | npm（只用 npm） | `package.json`、team.md |
 
-## 執行期相依
+## 執行期框架與函式庫
 
-| 套件 | 版本 | 用途 |
+| 名稱 | 版本 | 角色 |
 |---|---|---|
-| hono | ^5.0.3 | 路由、JSX SSR、`secureHeaders`、`bodyLimit`、`html`、`routePath` |
-| @hono/node-server | ^2.1.12 | Node HTTP 伺服器、`serveStatic` |
-| drizzle-orm | ^0.45.4 | SQLite schema 與查詢產生器 |
-| better-sqlite3 | ^13.2.0 | 同步 SQLite 驅動（原生模組） |
-| zod | ^4.6.7 | 查詢參數與報告驗證 |
+| hono | ^5.0.3 | Web 框架、Hono JSX SSR、`hono/secure-headers`、`hono/route`、`hono/html` |
+| @hono/node-server | ^2.1.12 | `serve`、`serveStatic` |
+| drizzle-orm | ^0.45.4 | SQLite 查詢產生器與 schema（`sqlite-core`、`better-sqlite3` 驅動綁定） |
+| better-sqlite3 | ^13.2.0 | 同步 SQLite 驅動；`data/app.db`（WAL） |
+| zod | ^4.6.7 | 查詢參數、AWS 報告 JSON 驗證 |
 
-## 開發相依
+## 開發工具
 
-| 套件 | 版本 | 用途 |
+| 名稱 | 版本 | 角色 |
 |---|---|---|
-| vitest | ^5.1.2 | 測試（node 環境） |
-| tsx | ^4.23.16 | 直接執行 TS |
-| typescript | ^6.0.3 | 型別檢查 |
-| eslint | ^10.17.0 | lint |
-| @eslint/js | ^10.0.1 | 建議規則 |
-| typescript-eslint | ^8.75.0 | TS lint |
-| eslint-config-prettier | ^10.2.0 | 關閉與 Prettier 衝突的規則 |
+| vitest | ^5.1.2 | 測試（`vitest run`，`environment: node`） |
+| eslint／@eslint/js | ^10.17.0／^10.0.1 | Lint（flat config） |
+| typescript-eslint | ^8.75.0 | TS lint 規則 |
+| eslint-config-prettier | ^10.2.0 | 關掉與 Prettier 衝突的規則 |
+| globals | ^17.15.0 | Node 全域變數 |
 | prettier | ^3.10.3 | 格式化（`printWidth: 100`） |
-| globals | ^17.15.0 | Node 全域 |
-| @types/node | ^26.6.12 | 型別 |
-| @types/better-sqlite3 | ^9.6.0 | 型別 |
+| @types/node、@types/better-sqlite3 | ^26.6.12、^9.6.0 | 型別 |
 
-## 尚未加入但已規定的技術
+## 外部執行檔（只在實驗掃描功能使用）
 
-- `@octokit/rest`：`project.md` 的固定技術棧之一；U9 前以 `src/github/demoGitHubClient.ts` 代替，尚未安裝。
+`git`、Claude Code CLI（`claude`）、`aws-agents-for-devsecops` plugin、AWS 認證；經 `execFile` 呼叫（`src/securityAgent/adapters.ts`），測試一律用假的實作。
 
-## 前端
+## 固定與禁止（project.md）
 
-- 伺服器端渲染 HTML，沒有前端框架、沒有前端 build、沒有 JavaScript（CSP `script-src 'none'`）。
-- 手寫 `public/style.css`；不用 inline style 或 `<style>`。
-- `<html lang="zh-Hant">`；所有畫面文字為繁體中文。
-
-## 資料儲存
-
-- SQLite 檔案 `data/app.db`（WAL）；測試用 `:memory:`。
-- schema 由 Drizzle 定義，`ensureSchema` 啟動時自動建表／補欄位，沒有遷移檔或 drizzle-kit。
-
-## 外部工具（實驗功能，預設停用）
-
-- git（淺層 clone）、Claude Code CLI（`claude -p`）+ `aws-agents-for-devsecops` plugin + AWS 認證；由 `.env` 的 `SECURITY_AGENT_*` 設定。
-
-## 禁止使用（`project.md`）
-
-Express、NestJS、Next.js、Prisma、TypeORM、LangChain 等 agent 框架、金流／寄信 SDK、JWT／OAuth 套件、Docker、雲端部署、CI/CD、yarn、pnpm、React、Vue、Vite、webpack。
-
-## 工具指令（`package.json` scripts）
-
-`dev`、`test`（`vitest run`）、`test:watch`、`typecheck`（`tsc --noEmit`）、`lint`、`lint:fix`、`format`、`format:check`、`check`（typecheck → lint → format:check → test）。
+- 固定：Hono + Hono JSX + 手寫 `public/style.css`、tsx、Drizzle + better-sqlite3、zod、`@octokit/rest`、Vitest。
+- 禁止：Express、NestJS、Next.js、Prisma、TypeORM、字串拼接 SQL、`any`、agent 框架、JWT／OAuth、Docker、yarn／pnpm、React／Vue、Vite／webpack。
+- 注意：`@octokit/rest` 目前尚未安裝（U9 未做），目前 GitHub 以示範 client 代替。
+- 沒有前端 JavaScript、前端 build 或 CSS 預處理器。

@@ -40,6 +40,29 @@
     "request": "8b39a1cc"
   },
   {
+    "uuid": "01a2819f-bd70-706b-9a16-8e9f0c7d5a6d",
+    "slug": "systems-summary",
+    "dirName": "261217-systems-summary",
+    "scope": "express",
+    "status": "complete"
+  },
+  {
+    "uuid": "01a28210-4280-75d2-a682-47ab8f61552e",
+    "slug": "soc-inventory",
+    "dirName": "261217-soc-inventory",
+    "scope": "express",
+    "status": "complete",
+    "request": "036f46a5"
+  },
+  {
+    "uuid": "01a28250-d758-7e85-8221-fd8f4de6ae66",
+    "slug": "vuln-trends",
+    "dirName": "261217-vuln-trends",
+    "scope": "express",
+    "status": "complete",
+    "request": "9b8e688f"
+  },
+  {
     "uuid": "01a28297-e5eb-7254-a801-3d2765d4aab5",
     "slug": "dev2-vuln-forms",
     "dirName": "261217-dev2-vuln-forms",

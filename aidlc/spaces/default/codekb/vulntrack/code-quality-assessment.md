@@ -1,66 +1,59 @@
-# Code Quality Assessment — VulnTrack
-
-依程式碼閱讀評估；本次沒有執行測試、型別檢查或 lint。
-
-## 總評
-
-| 面向 | 評等 | 說明 |
-|---|---|---|
-| 命名清楚度 | good | 英文 camelCase／PascalCase 識別字，繁中註解與畫面文字，介面與需求編號對應清楚 |
-| 函式大小 | good（`scanService.ts`、`adapters.ts` 為 fair） | 主線函式多在 30 行內；`ScanService.execute` 與 `ensureSchema` 的輔助函式較長但單一職責 |
-| 錯誤處理 | good | 預期失敗一律 `Result`；整合邊界（子程序、檔案、資料庫交易）轉成明確分類；`app.onError` 統一 500；刻意忽略的錯誤有註解 |
-| 測試存在 | good | 每個主線與掃描模組都有對應測試檔（`test/` 鏡像 `src/`） |
-| 重複 | fair | 見下方技術債（`TriageField` 重複、兩個 `renderNotFoundPage`、兩套 `Severity`） |
-| 死碼 | good | 未見未使用匯入或註解掉的程式；`StatusWorkflow`、`isOverdue` 是尚未接線，不是死碼 |
+# 程式品質評估（Code Quality Assessment）
 
 ## 測試
 
-- 框架：Vitest（`vitest.config.ts` include `src/**/*.test.ts(x)`、`test/**/*.test.ts(x)`，node 環境）。
-- 規模：25 個測試檔，約 265 個 `it`／`test` 宣告（`it.each` 展開未計入）。最大者：`test/securityAgent/scanService.test.ts`（36）、`adapters.test.ts`（31）、`test/status/statusWorkflow.test.ts`（23）、`mapping.test.ts`（21）、`test/registry/vulnRegistry.test.ts`（16）、`test/web/app.test.ts`（14）。
-- 隔離：每個測試一個記憶體 SQLite（`createTestDb` 經 `ensureSchema`）、`fixedClock("2026-12-14")`、假 GitHub client、假 logger、假 cloner／runner／workspace；不連外。
-- HTTP：以 `app.request()` 測試（`test/web/*.test.ts`、`test/securityAgent/web/routes.test.ts`）；涵蓋路由順序（`detail.test.ts` 的「路由順序（NFR1.12）」）、安全標頭與 token 不外流（`security.test.ts`）、相對網址（`layout.test.ts`）。
-- 覆蓋率：未設定工具與門檻（team.md 明訂不設），以 `vision.md` §5 必測清單為最低要求。
-- 手動檢查：`scripts/scan-once.ts` 不在 `npm test`，但納入型別檢查。
+- 框架：Vitest（`vitest.config.ts` 收 `src/**` 與 `test/**` 的 `*.test.ts(x)`，`passWithNoTests`）。
+- 規模：16 個測試檔、約 192 個 `it` 案例（`securityAgent/` 126、`web/` 31、`registry/` 14、`sync/` 7、`db/` 5、`triage/` 5、`seed/` 4）。
+- 隔離：每個測試獨立的記憶體 SQLite（經與啟動相同的 `ensureSchema`）、固定今天、假 GitHub client、假 logger；掃描測試以假 cloner／runner／workspace 與暫存目錄，不呼叫真 git、Claude Code 或 AWS。
+- HTTP：`app.request()` 覆蓋列表、同步、404、500 錯誤頁、安全標頭、token 不外流、跳脫 `<script>`、相對網址。
+- 覆蓋率：未設定工具與門檻（team.md 以必測清單為準）。
+- 本次未執行測試，以上依檔案內容判讀。
 
 ## Lint、格式與型別
 
-- ESLint flat config：`js.configs.recommended` + `typescript-eslint` recommended + prettier；`no-explicit-any`、`no-unused-vars`（`^_` 參數例外）為 error；忽略 `node_modules/`、`data/`、`coverage/`、`aidlc/`、`.claude/`、`docs/`。
-- Prettier：`printWidth: 100`；`.prettierignore` 排除 `docs/` 與根目錄以外的 `*.md`。
-- TypeScript strict 加三個額外檢查；型別檢查範圍含 `src`、`test`、`scripts`、`*.config.ts`。
-- 程式中沒有 `eslint-disable`、`@ts-ignore`、`@ts-expect-error`；`as unknown as` 只出現在一個測試中，用來構造非法輸入。
+- ESLint flat config：recommended + typescript-eslint + prettier；`no-explicit-any: error`、`no-unused-vars`（`_` 開頭參數例外）；忽略 `node_modules/`、`data/`、`coverage/`、`aidlc/`、`.claude/`、`docs/`。
+- Prettier：`printWidth: 100`；`.prettierignore` 排除 `*.md`（README 除外）。
+- `tsc --noEmit` 涵蓋 `src`、`test`、`scripts`、`*.config.ts`。
+- 程式中沒有 `eslint-disable`、`@ts-ignore`／`@ts-expect-error`。
 
 ## CI/CD
 
-- 沒有（刻意不建）；關卡為開 PR 前本機 `npm run check`（typecheck → lint → format:check → test）。
+無（刻意不建，`npm run check` 在本機串起 typecheck → lint → format:check → test）。
 
 ## 文件
 
-- `README.md`（繁中）：功能、優先級規則、快速開始、截圖；但「規劃中」清單已過時（詳細頁、掃描頁已實作）。
-- 每個原始檔有檔頭註解並標註需求編號；介面欄位有 JSDoc；未來擴充點以註解標出（例如 `detail.tsx` 的 U5／U6／U7／U13 掛點、`app.ts` 的路由順序說明）。
-- `docs/team-plan.md`、`docs/team-roles.md` 寫的檔案位置（`src/domain/`、`src/routes/vulns.ts`、`src/views/`）與實際程式結構不符。
+README 完整；每個原始檔有繁中檔頭並標需求編號；`docs/architecture-overview.md` 給使用者；`docs/spikes/` 記錄技術驗證決定。
 
-## 安全
+## 快速評分
 
-- CSP 嚴格（無 script、無 inline style、`form-action 'self'`、`frame-ancestors 'none'`）；所有輸出經 JSX 跳脫，不用 `raw()`。
-- 外部連結只對 `http(s)://` 開頭輸出 `<a>`，帶 `rel="noopener noreferrer"`。
-- SQL 全經 Drizzle 參數化；`ensureSchema` 的 DDL 只用程式內 schema 的識別字並加引號。
-- token 不保存在 `AppSettings`；子程序環境移除 `GITHUB_TOKEN`／`GH_TOKEN`；log 事件型別沒有自由文字欄位。
-- 只監聽 127.0.0.1（寫死）；上傳 body 有大小上限。
-- 沒有 CSRF 防護（`app.ts` 註明為已接受風險 NFR6.2）。
+| 面向 | 評分 | 說明 |
+|---|---|---|
+| 命名 | good | 英文 camelCase／PascalCase，語意清楚 |
+| 函式大小 | good | 多數函式短小；`ScanService.execute` 約 90 行偏長 |
+| 錯誤處理 | good | 結果型別、整合邊界轉成失敗類別、刻意忽略處有註解 |
+| 測試存在 | good | 每個模組都有對應測試檔 |
+| 重複 | fair | `truncate` 類函式在 `list.tsx`、`skeletonSync.ts`、`mapping.ts` 各一份；`Severity` 型別在 `mapping.ts` 與 `contracts/domain.ts` 重複 |
+| 死碼 | good | 未見註解掉的程式；`AppSettings.securityAgentReview` 預留未用 |
 
 ## 技術債
 
-| # | 項目 | 位置 | 影響 |
-|---|---|---|---|
-| 1 | README 功能清單過時 | `README.md` | 讀者誤解目前功能 |
-| 2 | `TriageField` 型別定義兩次 | `src/contracts/sources.ts`、`src/contracts/triage.ts` | 改一處忘了另一處 |
-| 3 | 相對匯入副檔名不一致（`.js` 有無） | `src/securityAgent/`、`scripts/` 帶；其餘不帶 | 與 team.md Code Style 不一致 |
-| 4 | 掃描模組自有 `Severity`（大寫開頭）與 `status: "新發現"` 字面值 | `src/securityAgent/mapping.ts` | 需要 `scanStore.ts` 的對照表 |
-| 5 | `VulnRegistry.list()` 忽略篩選與分頁；`listSystems()`、`createdVulnerabilities()` 取全表 | `src/registry/vulnRegistry.ts`、`src/securityAgent/**` | 資料量小時可接受 |
-| 6 | `getById().changes` 一律空、沒有 `status_changes` 表 | `src/registry/vulnRegistry.ts` | 待 U6 |
-| 7 | `StatusWorkflow`、`isOverdue` 未接畫面；`checkEdit` 未實作但代碼已預留 | `src/status/`、`src/contracts/result.ts` | 編輯表單需決定是否實作 `checkEdit` |
-| 8 | 沒有 `VulnRegistry.update` | `src/contracts/registry.ts` | 編輯表單的前置條件 |
-| 9 | 同名不同簽章的 `renderNotFoundPage` | `src/securityAgent/web/routes.tsx`、`src/web/notFoundPage.tsx` | 易混淆 |
-| 10 | `TODO(Issue #23)`：AWS Security Agent 帳號名稱佔位 | `src/config.ts` | 同步時顯示「尚未設定」提示 |
-| 11 | 樣式表沒有表單欄位樣式 | `public/style.css` | 表單工作需新增 |
-| 12 | `main` 上有一般 merge commit（例如 `307c514`） | git 歷史 | 與 team.md「一律 squash」不一致（流程面） |
+- `src/config.ts:10` TODO(Issue #23)：AWS Security Agent 帳號名稱佔位。
+- GitHub 仍用示範 client（`src/server.ts:62`）；`@octokit/rest` 未安裝。
+- `SkeletonSync` 只匯入第一則警示（U10 待取代）。
+- `VulnRegistry.list()` 忽略 filters 與 page（U4 待做）。
+- `/vulns/<id>` 詳細頁不存在，但列表已連過去。
+- 沒有自訂 `notFound`：未知路徑回 Hono 預設英文 404。
+- `src/securityAgent/` 未接 Drizzle、HTTP、`AppDeps`；log 直接 `console.info(JSON)`，未經 `LogEvent`。
+- 相對匯入副檔名不一致（`securityAgent/`、`scripts/` 帶 `.js`，其他不帶）。
+- `buildNoticeUrl` 產生根目錄開頭的重導網址，與 FR9.1 相對網址不一致。
+
+## 與 Issue #18 相關的風險
+
+1. **路由順序**：`/soc` 的 `register` 必須在 `app.get("*", serveStatic)` 之前（`src/app.ts:49-52`）。
+2. **建表限制**：`soc_reports` 若用 CHECK、帶 WHERE 的索引、運算式索引或 generated 欄位，`ensureSchema` 會丟 `SchemaUpgradeError`；`reportId` 唯一性用 `uniqueIndex` 即可。新表一定走 CREATE TABLE，不受 ADD COLUMN 限制。
+3. **導覽**：`NavItem` 只有 `"list"`，`Layout` 只有一個 `<li>`；現有 `test/web/layout.test.ts` 會檢查導覽，新增項目要一併更新／補測。
+4. **上傳**：repo 內沒有 multipart 路由先例；`readReportUpload`（Blob size 先判 1 MB）與 `parseReport`（位元組 → JSON → zod）是可沿用的形狀。413／400 需路由自行回傳；Hono 的 `bodyLimit` 未使用。
+5. **404 頁**：AC12 需要繁中 404；新增 `app.notFound` 會改變所有未知路徑（含 `GET /sync`、`/vulns/<id>`）的回應內容，既有 `GET /sync 為 404` 測試只檢查狀態碼。
+6. **未關閉的定義**：`VulnStatus` 有 `new`、`in_progress`、`fixed`、`closed`、`risk_accepted`；AC4／AC5 的未關閉 = 前三者，`registry.list()` 不篩選，需在純函式中過濾。
+7. **紀錄**：AC13 的 SOC 事件要加進 `LogEvent` 聯集並在 `formatLogEvent` 的窮舉 switch 補分支，只放內部編號與筆數。
+8. **相對網址**：`/soc/<id>` 頁 `rootPrefix` 為 `../`，漏洞連結應為 `../vulns/<id>`；從 `/soc` 送出的 303 `./soc/<id>` 會解析為 `/soc/<id>`。
