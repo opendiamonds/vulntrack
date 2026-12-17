@@ -15,7 +15,7 @@ export function renderDocument(page: Child) {
 }
 
 /** 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來（soc：Issue #18 FR1）。 */
-export type NavItem = "list" | "scans" | "soc";
+export type NavItem = "list" | "scans" | "soc" | "systems";
 
 export function Layout({
   title,
@@ -69,6 +69,15 @@ export function Layout({
                     data-testid="nav-soc"
                   >
                     SOC 通報
+                  </a>
+                </li>
+                <li>
+                  {/* 261217-systems-summary FR5.1、FR5.2 */}
+                  <a
+                    href={`${prefix}systems`}
+                    aria-current={current === "systems" ? "page" : undefined}
+                  >
+                    受影響系統
                   </a>
                 </li>
               </ul>

@@ -1,0 +1,41 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR2.4",
+    "FR2.5",
+    "FR3",
+    "FR4",
+    "FR5.1",
+    "FR5.2",
+    "FR6",
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4"
+  ],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "src/web/routes/systems.tsx" },
+    { "id": "FR1.2", "status": "OK", "target": "src/web/routes/systems.tsx" },
+    { "id": "FR1.3", "status": "OK", "target": "src/web/routes/systems.tsx" },
+    { "id": "FR2.1", "status": "OK", "target": "src/contracts/domain.ts" },
+    { "id": "FR2.2", "status": "OK", "target": "src/registry/vulnRegistry.ts" },
+    { "id": "FR2.3", "status": "OK", "target": "src/registry/vulnRegistry.ts" },
+    { "id": "FR2.4", "status": "OK", "target": "src/registry/vulnRegistry.ts" },
+    { "id": "FR2.5", "status": "OK", "target": "src/registry/vulnRegistry.ts" },
+    { "id": "FR3", "status": "OK", "target": "src/registry/systemSummary.ts" },
+    { "id": "FR4", "status": "OK", "target": "src/web/routes/systems.tsx" },
+    { "id": "FR5.1", "status": "OK", "target": "src/web/layout.tsx" },
+    { "id": "FR5.2", "status": "OK", "target": "src/web/layout.tsx" },
+    { "id": "FR6", "status": "OK", "target": "src/contracts/registry.ts" },
+    { "id": "NFR1", "status": "OK", "target": "test/web/systems.test.ts" },
+    { "id": "NFR2", "status": "OK", "target": "test/web/layout.test.ts" },
+    { "id": "NFR3", "status": "OK", "target": "test/registry/systemSummary.test.ts" },
+    { "id": "NFR4", "status": "OK", "target": "test/web/systems.test.ts" }
+  ]
+}

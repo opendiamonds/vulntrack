@@ -20,6 +20,13 @@ export type Priority = (typeof priorities)[number];
 export const vulnStatuses = ["new", "in_progress", "fixed", "closed", "risk_accepted"] as const;
 export type VulnStatus = (typeof vulnStatuses)[number];
 
+/** 未關閉的狀態：新發現、處理中、已修復（261217-systems-summary FR2.1）。只新增常數，不改 VulnStatus。 */
+export const openVulnStatuses = [
+  "new",
+  "in_progress",
+  "fixed",
+] as const satisfies readonly VulnStatus[];
+
 /** 新增來源只加值，不改既有值（NFR7）。 */
 export const sourceCodes = ["manual", "dependabot", "aws_security_agent"] as const;
 export type SourceCode = (typeof sourceCodes)[number];
