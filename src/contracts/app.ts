@@ -8,6 +8,7 @@ import type { GitHubClient } from "./github";
 import type { Logger } from "./logger";
 import type { VulnRegistry } from "./registry";
 import type { AppSettings, Clock } from "./settings";
+import type { SocReportStore } from "./soc";
 import type { SourceCatalog } from "./sources";
 import type { GitHubSync } from "./sync";
 
@@ -23,4 +24,6 @@ export interface AppDeps {
   registry: VulnRegistry;
   sources: SourceCatalog;
   logger: Logger;
+  /** SOC 通報（Issue #18 FR3.2）。 */
+  socReports: SocReportStore;
 }

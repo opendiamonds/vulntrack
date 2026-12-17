@@ -30,5 +30,13 @@
     "scope": "express",
     "status": "complete",
     "request": "8b39a1cc"
+  },
+  {
+    "uuid": "01a28210-4280-75d2-a682-47ab8f61552e",
+    "slug": "soc-inventory",
+    "dirName": "261217-soc-inventory",
+    "scope": "express",
+    "status": "complete",
+    "request": "036f46a5"
   }
 ]

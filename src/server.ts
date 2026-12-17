@@ -14,6 +14,7 @@ import { createConsoleLogger } from "./logger";
 import { createVulnRegistry } from "./registry/vulnRegistry";
 import { seedData } from "./seed/seedData";
 import { createSettings, systemClock } from "./settings";
+import { createSocReportStore } from "./soc/socReportStore";
 import { sourceCatalog } from "./sources/sourceCatalog";
 import { createSkeletonSync } from "./sync/skeletonSync";
 
@@ -101,6 +102,7 @@ function main(): void {
     registry,
     sources: sourceCatalog,
     logger,
+    socReports: createSocReportStore({ db, now: () => new Date() }),
   };
   const app = createApp(deps);
 
