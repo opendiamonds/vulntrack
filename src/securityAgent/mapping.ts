@@ -90,7 +90,31 @@ export function toLocalDate(iso: string, today: Date): string {
 }
 
 export function dedupKeyFor(target: TargetRepo, findingId: string): string {
-  return `aws-security-agent:${repoKey(target)}:${findingId}`;
+  return dedupKeyForTarget(repoImportTarget(target), findingId);
+}
+
+/**
+ * 匯入的對象：去重鍵的前綴與漏洞的受影響系統。
+ * 自動掃描以 GitHub repo 為對象；上傳報告以使用者選的系統名稱為對象。
+ */
+export interface ImportTarget {
+  /** 去重鍵中的對象部分 */
+  key: string;
+  /** 匯入漏洞的受影響系統 */
+  system: string;
+}
+
+export function repoImportTarget(target: TargetRepo): ImportTarget {
+  return { key: repoKey(target), system: target.repo };
+}
+
+/** 以系統名稱為對象（上傳報告）；前綴 system: 避免和 owner/repo 形式的鍵相撞。 */
+export function systemImportTarget(system: string): ImportTarget {
+  return { key: `system:${system}`, system };
+}
+
+export function dedupKeyForTarget(target: ImportTarget, findingId: string): string {
+  return `aws-security-agent:${target.key}:${findingId}`;
 }
 
 export interface CandidateResult {
@@ -105,6 +129,15 @@ export function toCandidates(
   target: TargetRepo,
   today: Date,
 ): CandidateResult {
+  return toCandidatesFor(findings, repoImportTarget(target), today);
+}
+
+/** 同 toCandidates，但對象可以是任何 ImportTarget（例如上傳報告時選的系統）。 */
+export function toCandidatesFor(
+  findings: readonly ReportFinding[],
+  target: ImportTarget,
+  today: Date,
+): CandidateResult {
   const seen = new Set<string>();
   const candidates: VulnImportCandidate[] = [];
   let skippedMissingIdCount = 0;
@@ -115,13 +148,13 @@ export function toCandidates(
       skippedMissingIdCount += 1;
       continue;
     }
-    const dedupKey = dedupKeyFor(target, findingId);
+    const dedupKey = dedupKeyForTarget(target, findingId);
     if (seen.has(dedupKey)) continue;
     seen.add(dedupKey);
     candidates.push({
       title: truncateTitle(f.name),
       description: buildDescription(f),
-      affectedSystem: target.repo,
+      affectedSystem: target.system,
       severity: mapSeverity(f.riskLevel),
       exposed: "unknown",
       exploitAvailable: "unknown",

@@ -1,0 +1,74 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-overdue",
+  "upstream_ids": [
+    "AC2.4.1",
+    "AC2.4.2",
+    "AC2.4.3",
+    "AC2.4.4",
+    "AC2.5.1",
+    "AC2.5.2",
+    "AC2.5.3",
+    "AC2.5.4",
+    "AC2.5.5"
+  ],
+  "coverage": [
+    {
+      "id": "AC2.4.1",
+      "status": "OK",
+      "target": "BR5.3"
+    },
+    {
+      "id": "AC2.4.2",
+      "status": "OK",
+      "target": "BR5.2"
+    },
+    {
+      "id": "AC2.4.3",
+      "status": "OK",
+      "target": "BR5.2"
+    },
+    {
+      "id": "AC2.4.4",
+      "status": "OK",
+      "target": "BR5.1"
+    },
+    {
+      "id": "AC2.5.1",
+      "status": "OK",
+      "target": "BR5.5"
+    },
+    {
+      "id": "AC2.5.2",
+      "status": "OK",
+      "target": "BR5.5"
+    },
+    {
+      "id": "AC2.5.3",
+      "status": "OK",
+      "target": "BR5.5"
+    },
+    {
+      "id": "AC2.5.4",
+      "status": "N/A",
+      "target": "u1-priority-rules"
+    },
+    {
+      "id": "AC2.5.5",
+      "status": "Deferred",
+      "target": "code-generation"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR5.4",
+      "status": "N/A",
+      "target": "日曆日比較的實作細節，支撐 AC2.4.1 的邊界；沒有獨立的驗收條件編號"
+    },
+    {
+      "id": "BR5.6",
+      "status": "N/A",
+      "target": "Q1 決定的不合法日期處理（User Stories 審查 R-04、F1 留到本階段），沒有對應的驗收條件編號"
+    }
+  ]
+}
