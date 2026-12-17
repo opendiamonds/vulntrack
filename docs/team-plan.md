@@ -53,42 +53,47 @@ flowchart LR
 - 依 `team.md`：每個 Bolt 從最新的 `main` 開短分支，開 PR，在 GitHub 上 squash 合併，不直接 push 到 `main`。
 - 開 PR 前，在本機確認 `npm test` 全綠、`npx tsc --noEmit` 無錯誤，並跑過 Prettier 與 ESLint。
 - 每個 PR 至少一位組員審查；有測試的 PR 由 QA 審查。
-- 每項任務開一個 GitHub Issue，PR 說明寫 `Closes #<編號>`。
+- 每項任務開一個 GitHub Issue，PR 說明寫 `Closes #<GitHub Issue 編號>`。
+- **需求與進度以 GitHub Issue 為唯一來源（single source of truth）**：任務的狀態、負責人、討論都在 Issue 上，文件不記狀態。新需求先開 Issue；會改變範圍的需求另開文件 PR（`vision*.md`、本檔），PR 連到該 Issue。
 - 分支命名：`unit/<slug>`，例如 `unit/skeleton`、`unit/priority-rules`、`unit/github-sync`。
 - **AI-DLC 紀錄**：同一份 AI-DLC 紀錄（`aidlc-state.md`）不要多人同時推進，否則會衝突。建議由 Dev 1 在主線上繼續跑 `/aidlc`（Domain Design → Units Generation → Delivery Planning），定好 Unit 後，每人再依 Unit 進 Construction。
 
-## 5. GitHub Issue 清單（可直接複製建立）
+## 5. 計畫任務與 GitHub 對照
 
-| # | 標題 | 負責 | 故事 | 依賴 |
-|---|------|------|------|------|
-| 1 | 專案初始化：npm、TypeScript strict、ESLint、Prettier、Vitest、`.nvmrc`、`.gitignore`（含 `.env`） | Dev 1 | — | — |
-| 2 | Walking skeleton：Hono 伺服器、SQLite 資料表、種子資料、列表頁、假 client 同步一筆 | Dev 1 | US6.4、US5.1、US1.1 | #1 |
-| 3 | 共同版面與 `public/style.css`（導覽、訊息區、優先級標籤） | Dev 1 | mockups 共同版面 | #2 |
-| 4 | 漏洞詳細頁與 404 | Dev 1 | US6.3 | #2 |
-| 5 | 列表篩選、排序、分頁（每頁 50 筆） | Dev 1 | US5.1 | #2 |
-| 6 | 優先級與修補期限規則（含表格式測試） | Dev 2 | US2.1、US2.2 | #1 |
-| 7 | 逾期判斷（注入「今天」） | Dev 2 | US2.4 | #6 |
-| 8 | 狀態流程規則與狀態變更紀錄 | Dev 2 | US4.1、US4.3～US4.6 | #6 |
-| 9 | 新增與編輯表單（三態欄位、zod 驗證、錯誤摘要；新增時來源可選「手動」或「AWS Security Agent」） | Dev 2 | US6.1（含 AC6.1.6）、US6.2、US2.3 | #4、#6 |
-| 10 | 總覽頁 | Dev 2 | US5.2 | #7、#8 |
-| 11 | `GitHubClient` 介面、真實 Octokit 實作、假 client | Dev 3 | NFR1 | #1 |
-| 12 | 同步 Dependabot 警示（只匯入開啟的、取回所有分頁、去重） | Dev 3 | US1.2、US1.4 | #2、#11 |
-| 13 | 同步 AWS Security Agent 審查意見（帳號名稱先用佔位值） | Dev 3 | US1.3 | #12 |
-| 14 | PR 合併關閉 Issue 時回寫已修復 | Dev 3 | US4.2 | #8、#12 |
-| 15 | 一鍵開 GitHub Issue（P1～P4 label、不重開） | Dev 3 | US3.1、US3.2 | #8、#11 |
-| 16 | 沒有 token、GitHub 錯誤分類、同步全有或全無 | Dev 3 | US7.1～US7.3 | #12、#15 |
-| 17 | 來源清單可擴充（加一個假來源的測試） | Dev 3 | US1.5 | #12 |
-| 18 | 測試計畫：必測清單對照 AC 編號 | QA | `vision.md` §5 | — |
-| 19 | 假 GitHub 資料：警示、留言、Issue 關閉事件、各種錯誤 | QA | — | #11 |
-| 20 | 端到端驗收：在 juice-shop fork 上走完四個情境 | QA | `vision.md` §6 | #14、#15、#16 |
-| 21 | 無障礙人工檢查（鍵盤、放大 200%、對比、螢幕閱讀器） | QA | accessibility-checklist | #9、#10 |
-| 22 | 準備示範 fork：開啟 Issues 與 Dependabot、連接 AWS Security Agent、建立 fine-grained token（fork 已建立：`opendiamonds/juice-shop`，`.env` 設 `GITHUB_REPO=opendiamonds/juice-shop`） | PO | OQ2、OQ3 | — |
-| 23 | 確認 AWS Security Agent 的留言格式與帳號名稱，填入 `src/config.ts` | PO + Dev 3 | OQ1、OQ2 | #13、#22 |
-| 24 | 用 `aws-agents-for-devsecops` plugin 審查 juice-shop（放在 VulnTrack 資料夾外），挑一筆 finding 以來源「AWS Security Agent」手動登錄 | PO + QA | AC6.1.6、`vision.md` §5 備案 | #9 |
-| 25 | 技術驗證（spike）：Claude Code 非互動模式能否跑完 plugin 審查、輸出格式能否解析（先由 PO 在 Claude Code 中手動完成 setup） | Dev 3 + PO | OQ4 | #22 |
-| 26 | 實驗功能：依目標 GitHub URL 觸發 AWS Security Agent 掃描（白名單、淺層 clone、runner 介面 + 假 runner 與假 clone、背景執行、掃描紀錄頁、去重匯入、安全限制 A17） | Dev 3 | US1.6 | #12、#25、#27 |
-| 27 | 上傳 AWS Security Agent 報告（JSON，至少支援 `aws securityagent list-findings` 格式；建立掃描紀錄並匯入 finding） | Dev 3 | US1.7 | #12 |
-| 28 | 掃描功能的測試資料與驗收：範例報告檔、白名單與錯誤情境、在 juice-shop 上實際掃描一次 | QA | US1.6、US1.7 | #26、#27 |
+任務編號一律寫成 **T<n>**，和 GitHub 的 `#` 編號區分（例如 T4 是 GitHub Issue #11）。狀態請看 GitHub：[未完成的 Issue](https://github.com/opendiamonds/vulntrack/issues)、[已合併的 PR](https://github.com/opendiamonds/vulntrack/pulls?q=is%3Apr+is%3Amerged)。
+
+| T | 標題 | 負責 | 故事 | 依賴 | GitHub |
+|---|------|------|------|------|--------|
+| T1 | 專案初始化：npm、TypeScript strict、ESLint、Prettier、Vitest、`.nvmrc`、`.gitignore`（含 `.env`） | Dev 1 | — | — | PR #9 |
+| T2 | Walking skeleton：Hono 伺服器、SQLite 資料表、種子資料、列表頁、假 client 同步一筆 | Dev 1 | US6.4、US5.1、US1.1 | T1 | PR #6 |
+| T3 | 共同版面與 `public/style.css`（導覽、訊息區、優先級標籤） | Dev 1 | mockups 共同版面 | T2 | PR #10、#29 |
+| T4 | 漏洞詳細頁與 404 | Dev 1 | US6.3 | T2 | Issue #11（PR #25） |
+| T5 | 列表篩選、排序、分頁（每頁 50 筆） | Dev 1 | US5.1 | T2 | Issue #31 |
+| T6 | 優先級與修補期限規則（含表格式測試） | Dev 2 | US2.1、US2.2 | T1 | PR #21 |
+| T7 | 逾期判斷（注入「今天」） | Dev 2 | US2.4 | T6 | PR #22、#28 |
+| T8 | 狀態流程規則與狀態變更紀錄 | Dev 2 | US4.1、US4.3～US4.6 | T6 | PR #26、#28 |
+| T9 | 新增與編輯表單（三態欄位、zod 驗證、錯誤摘要；新增時來源可選「手動」或「AWS Security Agent」） | Dev 2 | US6.1（含 AC6.1.6）、US6.2、US2.3 | T4、T6 | Issue #12 |
+| T10 | 總覽頁 | Dev 2 | US5.2 | T7、T8 | Issue #32 |
+| T11 | `GitHubClient` 介面、真實 Octokit 實作、假 client | Dev 3 | NFR1 | T1 | Issue #33 |
+| T12 | 同步 Dependabot 警示（只匯入開啟的、取回所有分頁、去重） | Dev 3 | US1.2、US1.4 | T2、T11 | Issue #34 |
+| T13 | 同步 AWS Security Agent 審查意見（帳號名稱先用佔位值） | Dev 3 | US1.3 | T12 | Issue #35 |
+| T14 | PR 合併關閉 Issue 時回寫已修復 | Dev 3 | US4.2 | T8、T12 | Issue #36 |
+| T15 | 一鍵開 GitHub Issue（P1～P4 label、不重開） | Dev 3 | US3.1、US3.2 | T8、T11 | Issue #37 |
+| T16 | 沒有 token、GitHub 錯誤分類、同步全有或全無 | Dev 3 | US7.1～US7.3 | T12、T15 | Issue #38 |
+| T17 | 來源清單可擴充（加一個假來源的測試） | Dev 3 | US1.5 | T12 | Issue #39 |
+| T18 | 測試計畫：必測清單對照 AC 編號 | QA | `vision.md` §5 | — | Issue #40 |
+| T19 | 假 GitHub 資料：警示、留言、Issue 關閉事件、各種錯誤 | QA | — | T11 | Issue #41 |
+| T20 | 端到端驗收：在 juice-shop fork 上走完四個情境 | QA | `vision.md` §6 | T14、T15、T16 | Issue #42 |
+| T21 | 無障礙人工檢查（鍵盤、放大 200%、對比、螢幕閱讀器） | QA | accessibility-checklist | T9、T10 | Issue #43 |
+| T22 | 準備示範 fork：開啟 Issues 與 Dependabot、連接 AWS Security Agent、建立 fine-grained token（fork 已建立：`opendiamonds/juice-shop`，`.env` 設 `GITHUB_REPO=opendiamonds/juice-shop`） | PO | OQ2、OQ3 | — | Issue #44 |
+| T23 | 確認 AWS Security Agent 的留言格式與帳號名稱，填入 `src/config.ts` | PO + Dev 3 | OQ1、OQ2 | T13、T22 | Issue #45 |
+| T24 | 用 `aws-agents-for-devsecops` plugin 審查 juice-shop（放在 VulnTrack 資料夾外），挑一筆 finding 以來源「AWS Security Agent」手動登錄 | PO + QA | AC6.1.6、`vision.md` §5 備案 | T9 | Issue #46 |
+| T25 | 技術驗證（spike）：Claude Code 非互動模式能否跑完 plugin 審查、輸出格式能否解析（先由 PO 在 Claude Code 中手動完成 setup） | Dev 3 + PO | OQ4 | T22 | Issue #47 |
+| T26 | 實驗功能：依目標 GitHub URL 觸發 AWS Security Agent 掃描（白名單、淺層 clone、runner 介面 + 假 runner 與假 clone、背景執行、掃描紀錄頁、去重匯入、安全限制 A17） | Dev 3 | US1.6 | T12、T25、T27 | PR #5、#8 |
+| T27 | 上傳 AWS Security Agent 報告（JSON，至少支援 `aws securityagent list-findings` 格式；建立掃描紀錄並匯入 finding） | Dev 3 | US1.7 | T12 | PR #23 |
+| T28 | 掃描功能的測試資料與驗收：範例報告檔、白名單與錯誤情境、在 juice-shop 上實際掃描一次 | QA | US1.6、US1.7 | T26、T27 | Issue #48 |
+
+Slice 2 與 agent-loop 新增的需求不在上表，見 `vision-slice2.md` §8。
 
 ## 6. 報告大綱（上台用）
 
