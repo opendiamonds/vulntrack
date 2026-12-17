@@ -17,7 +17,7 @@
 - **Requirements**
   - 只在本機執行的漏洞管理網頁。從 GitHub 同步 Dependabot 與 AWS Security Agent 的漏洞，依「嚴重度 × 對外曝露 × 公開攻擊程式」自動排出 P1～P4 與修補期限（3／14／60／180 天）；一鍵開帶優先級 label 的 GitHub Issue；PR 合併、Issue 關閉後自動回寫「已修復」；填寫複測方式才能結案。
   - 定位：VulnTrack 是在漏洞來源上面一層的管理平台，不綁定特定雲廠商，可以把 CodeMender 和 AWS Security Agent 並列為漏洞來源。
-  - 規模：需求 FR1～FR8、NFR1～NFR10；使用者故事 27 則，分 7 組；畫面 6 個。
+  - 規模：需求 FR1～FR8、NFR1～NFR10；使用者故事 28 則，分 7 組；畫面 6 個。
 - **Tasks**
   - PO：需求、故事、畫面設計（已核准）、示範 repo `opendiamonds/juice-shop`、驗收、報告
   - Dev 1：專案骨架、資料庫、列表與詳細頁；之後做 AWS Security Agent 實驗功能
@@ -42,15 +42,22 @@
 
 - **核心規則**：一張優先級表。P1 是「Critical／High + 對外曝露 + 已有公開攻擊程式」，3 天內要修；P2 14 天、P3 60 天、P4 180 天。分級由規則計算，不是 AI 判斷；「對外曝露」「公開攻擊程式」由人填寫。
 - **狀態流程**：新發現 → 處理中 → 已修復 → 已關閉；P1 不能接受風險；結案一定要填複測方式。
-- **規模**：2 個角色（資安人員、開發人員），27 則故事依使用流程分成 7 組，每則都有 Given/When/Then 驗收條件。（搭配圖 2「一筆漏洞的一生」）
+- **規模**：2 個角色（資安人員、開發人員），28 則故事依使用流程分成 7 組，每則都有 Given/When/Then 驗收條件。（搭配圖 2「一筆漏洞的一生」）
 - **AI-DLC 怎麼幫 PO**：
   - AI 先讀我們寫的 `vision.md`，再分批問問題（實務 8 題、需求 9 題、故事 6 題、畫面 6 題），每題都附建議答案；我們回答後，AI 先整理摘要給我們確認，才產出文件。
   - 每個階段都有審查者 agent 挑問題。例如它指出「同步失敗時，標題一律寫『請確認 token』，可是原因明明是逾時」，我們就改了。
   - 每個階段都要人按「核准」才往下走。
+  - **PO／Dev／QA agent 循環（`/agent-loop`）**：骨架完成後，我們把「找需求 → 開發 → 驗收」也交給 agent 輪流跑。PO agent 實際操作本機的 VulnTrack，找出缺口後開帶 Given/When/Then 驗收標準的 Issue；主對話以 `/aidlc` express 開發並開 PR；QA agent 逐條驗收標準親自執行、截圖，不通過就開修正 Issue 退回，同一個 Issue 退回 3 次就交給人。**PR 一律由人合併**，這是我們保留的最後一道關卡。
 - **我修正 AI 的例子（學習迴圈）**：AI 一開始把 AWS Security Agent 當成我們自己 PR 的合併關卡。我更正為「它是 VulnTrack 要管理的漏洞來源之一，不是 PR 關卡」，這條修正被寫進專案的長期規則，後面每個階段都照這條走。
 - **過程中的 PO 決定**：AWS Security Agent 的結果如果出現在 Claude Code 裡、沒有留在 GitHub PR 上，我們提供兩條路：
   - 手動新增時可以選來源「AWS Security Agent」
   - 實驗功能：平台在本機呼叫 Claude Code 執行 plugin 審查，結果自動匯入成待分級漏洞。預設關閉，並有安全限制。
+
+### 目前做到哪裡（銜接 Dev 段落，約 20 秒）
+
+- 已合併：專案骨架與 walking skeleton（列表、種子資料、經示範 client 同步一筆待分級漏洞）、共同版面與窄螢幕樣式、AWS Security Agent 掃描模組（實驗功能，目前只能用 `scripts/scan-once.ts` 手動跑）。
+- 品質：`npm run check`（型別、ESLint、Prettier、Vitest）全過，16 個測試檔、258 個測試。
+- 還沒做：詳細頁、篩選分頁、逾期、狀態流程、表單、總覽、真正的 GitHub 串接；其中不屬於組員分工的缺口，交給 `/agent-loop` 持續補。
 
 ### 3. 下一步（1 分鐘）
 
@@ -70,6 +77,8 @@
 | AWS Security Agent plugin setup（Agent Space、IAM role、S3 bucket） | ⬜ 依 Workshop Lab 在 Claude Code 中執行並逐步核准 |
 | 確認 AWS Security Agent 的帳號名稱與輸出格式（OQ1、OQ2、OQ4） | ⬜ 跑完第一次審查後告訴 Dev 1、Dev 3 |
 | 在 GitHub 建立 `team-plan.md` 的 26 張 Issue | ⬜ 手動建立（這台機器沒有 `gh`） |
-| 骨架檢查點驗收 | ⬜ 等 Dev 1 |
+| 骨架 | ✅ 已合併（PR #6、#9），共同版面改版已合併（PR #10） |
+| 骨架檢查點驗收 | ⬜ PO 開 `npm run dev` 確認列表與「同步 GitHub」三種訊息 |
+| PO／Dev／QA agent 循環 | ✅ 已合併（PR #13）；以 `/loop /agent-loop` 持續執行，PR 由人合併 |
 | 最後驗收（`vision.md` §6 四個情境） | ⬜ 和 QA 一起做 |
 | Notion 組卡 | ⬜ 複製上面 A 段，填上姓名 |
