@@ -9,6 +9,7 @@ import { Hono } from "hono";
 import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppDeps } from "./contracts/app";
+import { register as registerScans } from "./securityAgent/web/routes";
 import { renderErrorPage } from "./web/layout";
 import { register as registerDetail } from "./web/routes/detail";
 import { register as registerList } from "./web/routes/list";
@@ -51,6 +52,7 @@ export function createApp(deps: AppDeps): Hono {
 
   registerList(app, deps);
   registerSync(app, deps);
+  registerScans(app, deps);
   registerDetail(app, deps);
 
   // 路由順序（U3：NFR1.12、security-design.md 第 3 節）：萬用 404 路由也會接走 /vulns/:id 本身。
