@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "status": "claimed",
+  "unit": "u3-detail-and-404",
+  "intent_uuid": "01a27274-c0bd-7429-ad55-c91466b09731",
+  "owner": "default",
+  "taken_by": "Workshop Participant",
+  "generation": 1,
+  "nonce": "03f3ad42-664e-4e7c-ac82-ee10580cf747",
+  "base_oid": "68ef836ed98abf508cf2adce9befd64a4ec047d9",
+  "integration_ref": "refs/remotes/origin/main",
+  "predecessor_oid": null
+}
