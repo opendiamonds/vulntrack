@@ -3,12 +3,15 @@
  * 中文名稱只從對照表與 SourceCatalog 取（NFR7.2）；文字一律跳脫輸出（BR7.2）。
  * 版面改版（261214-ui-style-refresh）：訊息種類（FR5.2、FR5.3）、表格捲動卡片（FR3.2、FR6.3）、
  * 空狀態卡片（FR6.4）；優先級 class 名稱不變（FR7.3）；標題連結與同步表單用相對網址（FR9.1）。
+ * 待分級列於標籤後列出缺值的分級欄位（261214-dev2-priority-rules U1：FR2.4、BR4.1、NFR8.2）。
  */
 import type { Hono } from "hono";
 import type { AppDeps } from "../../contracts/app";
 import { severityLabels, vulnStatusLabels, type Vulnerability } from "../../contracts/domain";
 import { noticeMessages, type NoticeCode } from "../../contracts/notices";
 import type { SourceCatalog } from "../../contracts/sources";
+import { formatMissingFields } from "../../triage/triageMessages";
+import { missingTriageFields } from "../../triage/triageRules";
 import { Layout, NoticeArea, renderDocument, type NoticeTone } from "../layout";
 import { parseListQuery } from "../listQuery";
 import { rootPrefix } from "../paths";
@@ -54,7 +57,12 @@ function VulnRow({
     <tr data-testid="vuln-row">
       <td>
         {vuln.priority === null ? (
-          <span class="priority priority-untriaged">待分級</span>
+          <>
+            <span class="priority priority-untriaged">待分級</span>
+            <span class="priority-missing" data-testid="missing-fields">
+              {formatMissingFields(missingTriageFields(vuln))}
+            </span>
+          </>
         ) : (
           <span class={`priority priority-${vuln.priority.toLowerCase()}`}>{vuln.priority}</span>
         )}
