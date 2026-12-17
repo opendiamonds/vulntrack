@@ -2,6 +2,7 @@ import type { Hono } from "hono";
 import { createAnalysisAgentWeb } from "../../src/analysisAgent/web/createAnalysisAgentWeb";
 import { createApp } from "../../src/app";
 import type { AppDatabase, AppDeps } from "../../src/contracts/app";
+import type { IsoDate } from "../../src/contracts/domain";
 import type { VulnRegistry } from "../../src/contracts/registry";
 import type { AppSettings } from "../../src/contracts/settings";
 import { createVulnRegistry } from "../../src/registry/vulnRegistry";
@@ -28,6 +29,8 @@ export interface TestAppOptions {
   wrapRegistry?: (registry: VulnRegistry) => VulnRegistry;
   /** SOC 通報的上傳時間；預設固定為 testUploadedAt（Issue #18 NFR4）。 */
   socNow?: () => Date;
+  /** 「今天」：同時決定 Clock 與種子資料的基準日；不給時為 testToday（Issue #19 Q2）。 */
+  today?: IsoDate;
   /** 掃描的白名單帳號（逗號分隔）；預設 opendiamonds。 */
   allowedOwners?: string;
   /** 掃描編號產生器；預設 scan-1、scan-2…。 */
@@ -61,10 +64,11 @@ export interface TestApp {
   analysisRunner: FakeAnalysisRunner;
 }
 
-/** 記憶體資料庫、固定 Clock（2026-12-14）、假 client、假 logger、測試用設定 → createApp。 */
+/** 記憶體資料庫、固定 Clock（預設 2026-12-14）、假 client、假 logger、測試用設定 → createApp。 */
 export function createTestApp(options: TestAppOptions = {}): TestApp {
   const db = createTestDb();
-  const clock = fixedClock(testToday);
+  const today = options.today ?? testToday;
+  const clock = fixedClock(today);
   const settings =
     options.settings ??
     createSettings({
@@ -76,7 +80,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const logger = createFakeLogger();
   const baseRegistry = createVulnRegistry({ db, sources: sourceCatalog });
   if (options.seed ?? true) {
-    seedData(baseRegistry, testToday);
+    seedData(baseRegistry, today);
   }
   const registry = options.wrapRegistry?.(baseRegistry) ?? baseRegistry;
   const sync = createSkeletonSync({ settings, githubClient: client, registry, logger });

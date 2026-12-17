@@ -17,6 +17,7 @@ import { register as registerList } from "./web/routes/list";
 import { register as registerSoc } from "./web/routes/soc";
 import { register as registerSync } from "./web/routes/sync";
 import { register as registerSystems } from "./web/routes/systems";
+import { register as registerTrends } from "./web/routes/trends";
 import { register as registerVulnNotFound } from "./web/routes/vulnNotFound";
 
 const publicDir = fileURLToPath(new URL("../public", import.meta.url));
@@ -57,6 +58,7 @@ export function createApp(deps: AppDeps): Hono {
   registerSync(app, deps);
   registerSystems(app, deps);
   registerSoc(app, deps);
+  registerTrends(app, deps);
   registerScans(app, deps);
   registerDetail(app, deps);
   // 漏洞分析代理（261217-analysis-agent NFR5）：在萬用 404 與 serveStatic 之前。
