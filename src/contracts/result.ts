@@ -20,6 +20,9 @@ export function fail<R>(
 /** GitHubSync（C10）。 */
 export type GitHubSyncReason = "sync_busy";
 
+/** TriageRules（C5，U1）。 */
+export type TriageReason = "invalid_date";
+
 /** StatusWorkflow（C6，U6 實作）。 */
 export type StatusWorkflowReason =
   | "transition_not_allowed"

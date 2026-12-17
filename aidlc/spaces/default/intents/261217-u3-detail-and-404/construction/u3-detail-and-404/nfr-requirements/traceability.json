@@ -1,0 +1,17 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-detail-and-404",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "tech-stack-decisions.md NFR1.10–NFR1.12" },
+    { "id": "NFR2", "status": "OK", "target": "tech-stack-decisions.md NFR2.4" },
+    { "id": "NFR3", "status": "OK", "target": "security-requirements.md NFR3.4" },
+    { "id": "NFR4", "status": "OK", "target": "security-requirements.md NFR4.5–NFR4.10" },
+    { "id": "NFR5", "status": "N/A", "target": "U3 不呼叫 GitHub；逾時處理屬於 u9-octokit-client" },
+    { "id": "NFR6", "status": "N/A", "target": "只聽 127.0.0.1 由 U1 的 NFR6.1 處理，U3 不改啟動程式" },
+    { "id": "NFR7", "status": "OK", "target": "tech-stack-decisions.md NFR7.5" },
+    { "id": "NFR8", "status": "OK", "target": "tech-stack-decisions.md NFR8.3" },
+    { "id": "NFR9", "status": "OK", "target": "security-requirements.md NFR9.4" },
+    { "id": "NFR10", "status": "OK", "target": "performance-requirements.md NFR10.4–NFR10.6（1 秒驗收屬於 U4、U8 的列表與總覽）" }
+  ]
+}
