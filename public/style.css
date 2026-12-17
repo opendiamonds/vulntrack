@@ -374,6 +374,47 @@ button:focus-visible {
   font-weight: 500;
 }
 
+/* SOC 通報（Issue #18）：上傳表單、通報資訊、盤點摘要與每則項目的區塊。 */
+.soc-upload-form,
+.soc-meta,
+.soc-summary,
+.soc-advisory {
+  padding: 1rem 1.25rem;
+}
+
+.soc-upload-form p,
+.soc-summary p,
+.soc-advisory p {
+  margin: 0.5rem 0;
+}
+
+.soc-meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.soc-meta dt {
+  font-weight: 700;
+}
+
+.soc-meta dd {
+  margin: 0;
+}
+
+.site-main .card + .card,
+.site-main .card + h2,
+.site-main h2 + .card {
+  margin-top: 1.5rem;
+}
+
+.soc-summary h2,
+.soc-advisory h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
 /*
  * 只給螢幕閱讀器的文字（U3：NFR8.3，例如外部連結的「（開新分頁）」）。
  * 以 clip 隱藏，不用 display: none，讀屏軟體仍會讀出。

@@ -11,6 +11,10 @@ export type LogEvent =
   | { event: "synced"; added: number; fixed: number }
   | { event: "sync_failed"; reason: GitHubErrorKind | "github_not_configured" }
   | { event: "app_error"; errorName: string; path: string }
+  // SOC 通報（Issue #18 NFR3）：只記內部編號與筆數，不記通報內容或檔案原文。
+  | { event: "soc_uploaded"; reportInternalId: number; advisories: number }
+  | { event: "soc_duplicate"; reportInternalId: number }
+  | { event: "soc_rejected"; reason: "missing_file" | "not_json" | "invalid" | "too_large" }
   // 掃描（261214-security-agent-scan U2）：只有編號、目標 repo、狀態與原因類別（AC3.3.5）。
   | {
       event: "scan_finished";

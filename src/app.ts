@@ -10,9 +10,10 @@ import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppDeps } from "./contracts/app";
 import { register as registerScans } from "./securityAgent/web/routes";
-import { renderErrorPage } from "./web/layout";
+import { renderErrorPage, renderNotFoundPage } from "./web/layout";
 import { register as registerDetail } from "./web/routes/detail";
 import { register as registerList } from "./web/routes/list";
+import { register as registerSoc } from "./web/routes/soc";
 import { register as registerSync } from "./web/routes/sync";
 import { register as registerVulnNotFound } from "./web/routes/vulnNotFound";
 
@@ -52,6 +53,7 @@ export function createApp(deps: AppDeps): Hono {
 
   registerList(app, deps);
   registerSync(app, deps);
+  registerSoc(app, deps);
   registerScans(app, deps);
   registerDetail(app, deps);
 
@@ -60,6 +62,9 @@ export function createApp(deps: AppDeps): Hono {
   registerVulnNotFound(app);
 
   app.get("*", serveStatic({ root: publicDir }));
+
+  // 全站繁中 404 頁（Issue #18 FR6.1）：未知路徑與 c.notFound() 都用這一頁。
+  app.notFound((c) => c.html(renderNotFoundPage(c.req.path), 404));
 
   return app;
 }

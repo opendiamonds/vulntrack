@@ -2,22 +2,22 @@
 
 ## Run Record
 
-- Date: 2026-12-16
-- Commit: 82f907411b4e427eee4a90a44aa058ae8c532a2d
+- Date: 2026-12-17
+- Commit: 68ef836ed98abf508cf2adce9befd64a4ec047d9
 
-本次為 full rescan，整批取代先前的 9 份檔案。內容依工作目錄現況（`unit/ui-style` 分支，含未提交的版面改版），不只依上列 commit。只讀程式碼，未執行測試、建置或程式。
+本次為 full rescan，整批取代先前的 9 份檔案（先前的庫存未涵蓋 `src/securityAgent/` 與 `scripts/`）。分支 `unit/agent-18-soc-inventory`，應用程式碼與上列 commit 相同。只讀程式碼，未執行測試、建置或程式。掃描明細見本工作的 `inception/reverse-engineering/developer-scan.md`。
 
-- 深入分析：整個 repo 中人寫的程式碼與設定（`src/`、`test/`、根目錄設定檔、`vision.md`、`vision-slice2.md`、`docs/architecture-overview.md`、`CLAUDE.md`）。
-- 只略讀：`public/style.css`（色票、選擇器與 media query 層級）、`docs/po-report.md`、`docs/team-plan.md`、`docs/team-roles.md`。
-- 未開啟：相依套件、執行期資料、`.env`、鎖定檔。
+- 深入分析：`src/` 全部、`scripts/`、`test/helpers/`、`test/fakes/`、根目錄設定檔、`README.md`、`vision.md`、`vision-slice2.md`、`CLAUDE.md`。
+- 只略讀：`test/` 各測試檔（檔頭與案例名稱）、`test/fixtures/security-agent/*.json`、`public/style.css`、`docs/`。
+- 未開啟：`node_modules/`、`data/`、`package-lock.json`、`.env`、AI-DLC 自身安裝。
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: readme-screenshots
-fingerprint: dc1cb818d3bacf5f70b62e957b1c663be1b27a8b
+intent: soc-inventory
+fingerprint: 268de5e52a2f8789c19227a12ac69bc7e20c2e57
 analyzed:
   paths:
     - ./
@@ -38,11 +38,18 @@ analyzed:
     - List Route
     - Sync Route
     - Stylesheet
+    - Target URL Validation
+    - Report Parser
+    - Finding Mapping
+    - Scan Importer
+    - Scan Service
+    - Scan Adapters
+    - Code Review Registry
+    - Dev Scripts
     - Test Support
 shallow:
   paths:
+    - test/
     - public/style.css
-    - docs/po-report.md
-    - docs/team-plan.md
-    - docs/team-roles.md
+    - docs/
 ```
