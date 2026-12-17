@@ -1,14 +1,17 @@
 /**
  * S1-a 漏洞列表（GET /，W2）。篩選與分頁由 U4、逾期標籤由 U5 加入。
  * 中文名稱只從對照表與 SourceCatalog 取（NFR7.2）；文字一律跳脫輸出（BR7.2）。
+ * 版面改版（261214-ui-style-refresh）：訊息種類（FR5.2、FR5.3）、表格捲動卡片（FR3.2、FR6.3）、
+ * 空狀態卡片（FR6.4）；優先級 class 名稱不變（FR7.3）；標題連結與同步表單用相對網址（FR9.1）。
  */
 import type { Hono } from "hono";
 import type { AppDeps } from "../../contracts/app";
 import { severityLabels, vulnStatusLabels, type Vulnerability } from "../../contracts/domain";
-import { noticeMessages } from "../../contracts/notices";
+import { noticeMessages, type NoticeCode } from "../../contracts/notices";
 import type { SourceCatalog } from "../../contracts/sources";
-import { Layout, NoticeArea, renderDocument } from "../layout";
+import { Layout, NoticeArea, renderDocument, type NoticeTone } from "../layout";
 import { parseListQuery } from "../listQuery";
+import { rootPrefix } from "../paths";
 
 /** 列表中標題的顯示上限（字元數）；完整標題在詳細頁（U3）。 */
 export const listTitleMaxLength = 80;
@@ -21,7 +24,32 @@ function truncateTitle(title: string): string {
     : title;
 }
 
-function VulnRow({ vuln, sources }: { vuln: Vulnerability; sources: SourceCatalog }) {
+/**
+ * 訊息代碼 → 訊息區種類（FR5.2）；在畫面層判斷，不改 contracts/notices.ts。
+ * sync（含 sa_unset）為成功；沒有代碼時訊息為空、本來就不顯示。
+ */
+export function noticeTone(code: NoticeCode | undefined): NoticeTone {
+  switch (code) {
+    case "no_token":
+      return "warning";
+    case "sync_error":
+      return "error";
+    case "sync":
+    case undefined:
+      return "success";
+  }
+}
+
+function VulnRow({
+  vuln,
+  sources,
+  prefix,
+}: {
+  vuln: Vulnerability;
+  sources: SourceCatalog;
+  /** 回到網站根目錄的相對前綴（FR9.1）。 */
+  prefix: string;
+}) {
   return (
     <tr data-testid="vuln-row">
       <td>
@@ -32,7 +60,7 @@ function VulnRow({ vuln, sources }: { vuln: Vulnerability; sources: SourceCatalo
         )}
       </td>
       <td>
-        <a href={`/vulns/${vuln.id}`} title={vuln.title}>
+        <a href={`${prefix}vulns/${vuln.id}`} title={vuln.title}>
           {truncateTitle(vuln.title)}
         </a>
       </td>
@@ -50,40 +78,46 @@ export function register(app: Hono, deps: AppDeps): void {
   app.get("/", (c) => {
     const query = parseListQuery(c.req.query());
     const { items } = deps.registry.list({ untriaged: false }, 1, deps.clock.today());
+    const requestPath = c.req.path;
+    const prefix = rootPrefix(requestPath);
     return c.html(
       renderDocument(
-        <Layout title="漏洞列表">
+        <Layout title="漏洞列表" requestPath={requestPath} current="list">
           <div class="page-heading">
             <h1>漏洞列表</h1>
-            <form method="post" action="/sync">
+            <form method="post" action={`${prefix}sync`}>
               <button type="submit" class="button-primary" data-testid="sync-button">
                 同步 GitHub
               </button>
             </form>
           </div>
-          <NoticeArea lines={noticeMessages(query.notice)} />
+          <NoticeArea lines={noticeMessages(query.notice)} tone={noticeTone(query.notice.notice)} />
           {items.length === 0 ? (
-            <p class="empty-state">目前沒有漏洞</p>
+            <div class="card">
+              <p class="empty-state">目前沒有漏洞</p>
+            </div>
           ) : (
-            <table class="vuln-table">
-              <thead>
-                <tr>
-                  <th scope="col">優先級</th>
-                  <th scope="col">標題</th>
-                  <th scope="col">受影響系統</th>
-                  <th scope="col">嚴重度</th>
-                  <th scope="col">狀態</th>
-                  <th scope="col">修補期限</th>
-                  <th scope="col">來源</th>
-                  <th scope="col">處理人</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((vuln) => (
-                  <VulnRow vuln={vuln} sources={deps.sources} />
-                ))}
-              </tbody>
-            </table>
+            <div class="card table-scroll">
+              <table class="vuln-table">
+                <thead>
+                  <tr>
+                    <th scope="col">優先級</th>
+                    <th scope="col">標題</th>
+                    <th scope="col">受影響系統</th>
+                    <th scope="col">嚴重度</th>
+                    <th scope="col">狀態</th>
+                    <th scope="col">修補期限</th>
+                    <th scope="col">來源</th>
+                    <th scope="col">處理人</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((vuln) => (
+                    <VulnRow vuln={vuln} sources={deps.sources} prefix={prefix} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Layout>,
       ),

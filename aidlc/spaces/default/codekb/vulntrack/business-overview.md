@@ -1,31 +1,43 @@
-# 業務概觀（vulntrack）
+# 業務概觀（Business Overview）
 
-## 產品定位
+## 產品是什麼
 
-VulnTrack 是只在本機執行（`http://127.0.0.1:3000`）的應用系統漏洞管理工具，定位在各種漏洞來源（Dependabot、AWS Security Agent、之後的 CodeMender、人工發現）之上的統一管理層：不論漏洞從哪個工具來，都依「嚴重度 × 是否對外曝露 × 是否已有公開攻擊程式」排出 P1～P4 與修補期限、追蹤狀態、一鍵開 GitHub 修補 Issue，並在 Issue 被 PR 關閉後回寫「已修復」。AWS Security Agent 是漏洞來源之一，不是本專案 PR 的合併關卡。資料與 repo 內容全部虛構（`vision.md` §1、§7）。
+VulnTrack 是一個**只在本機執行**的應用系統漏洞管理網頁（`package.json:5`）。它的定位是「漏洞來源上面的統一管理層」：Dependabot、AWS Security Agent、人工發現（之後可接 CodeMender）都是漏洞來源，VulnTrack 不管漏洞從哪個工具來，都統一排出優先級、追蹤修補期限，設計上不綁定特定雲廠商（`vision.md` §1、`docs/architecture-overview.md`「一句話」）。
 
-## 目前程式碼已實作的業務能力
+要解決的問題：團隊原本用 Excel 追漏洞，掃描結果散在 GitHub 的 Dependabot 警示與 PR 審查意見，要人工抄寫、另外開單、回頭對表；而漏洞從公開到被攻擊的時間已縮短到幾天甚至幾小時（`vision.md` §1）。
 
-本 repo 目前只有 **AWS Security Agent 掃描** 這一塊（需求 FR4.9、FR4.11、US1.6、US1.7、假設 A17）；漏洞列表、分級規則、狀態流程、GitHub 同步、伺服器與資料庫由其他成員開發中，尚不在 repo 內。
+資料與 repo 內容全部虛構；不上線、不部署、不使用 Docker、不建 CI/CD（`vision.md` §3、§7）。
 
-| 能力 | 說明 | 狀態 |
-|------|------|------|
-| 依 GitHub URL 自動掃描（實驗） | 驗證 URL 與 owner 白名單 → 淺層 clone 到 `data/scans/<scanId>/` → 以 Claude Code CLI 執行 `aws-agents-for-devsecops` plugin 完整審查（約 45 分鐘，逾時 60 分鐘）→ 解析 `list-findings` JSON → 產生待匯入漏洞 → 刪除工作目錄 | 領域流程與真實 adapter 完成；未接 HTTP／畫面 |
-| 上傳報告 | 使用者上傳 `aws securityagent list-findings` 格式 JSON（上限 1 MB）並填目標 URL；自動掃描停用時仍可用 | 領域流程完成；未接 HTTP／畫面 |
-| 匯入與去重 | 只匯入 `status: ACTIVE`；去重鍵為「目標 repo + findingId」；匯入的漏洞一律來源「AWS Security Agent」、狀態「新發現」、待分級（曝露、攻擊程式為未判斷）、嚴重度由 `riskLevel` 對應或留空 | 完成（記憶體 store） |
-| 掃描紀錄 | 每次掃描（成功或失敗）留一筆紀錄：方式、目標、commit、起訖時間、狀態、失敗原因、finding／新建／略過數；失敗的掃描不寫入任何漏洞 | 介面與記憶體實作完成；DB 未接 |
-| 失敗原因分類 | clone 失敗、找不到 Claude Code、Agent Space 未設定、審查失敗、逾時、輸出格式不符、其他；各有繁體中文訊息 | 完成 |
+## 使用者
 
-## 主要角色
+- **資安人員**：同步 GitHub、補齊分級欄位、開修補 Issue、填複測方式結案。
+- **開發人員**：從 Issue 進來修補、以 PR 關閉 Issue。
 
-- **資安人員**：觸發掃描或上傳報告，補上分級欄位。
-- **平台（VulnTrack）**：只透過 Claude Code CLI 間接執行審查；本身不呼叫 AWS API、不執行 setup（Agent Space、IAM role、S3 bucket 由人事先建立）。
+## 核心業務規則
 
-## 業務規則（程式中可見）
+優先級由固定規則計算，不是 AI 判斷；「對外曝露」「已有公開攻擊程式」由人判斷填寫（`vision.md` §2、`src/triage/triageRules.ts`）：
 
-- 自動掃描預設關閉（`SECURITY_AGENT_ENABLED`）；同一時間只跑一個掃描。
-- 目標只接受 `https://github.com/<owner>/<repo>`，owner 在 `SECURITY_AGENT_ALLOWED_OWNERS` 白名單（不分大小寫）。
-- 被掃描的程式碼與報告一律視為不受信任資料。
-- 標題超過 200 字截斷加「…」；發現日期換成本機日曆日，無法解析時用掃描當天。
+| 優先級 | 修補期限 | 條件 |
+|---|---|---|
+| P1 | 3 天 | Critical 或 High，且對外曝露，且已有公開攻擊程式 |
+| P2 | 14 天 | 其他 Critical；或 High 且（對外曝露或已有公開攻擊程式） |
+| P3 | 60 天 | 其他 High；或 Medium 且對外曝露 |
+| P4 | 180 天 | 其餘 |
 
-技術細節見 `architecture.md`、`component-inventory.md`；需求落差見 `code-quality-assessment.md`。
+- 期限從「發現日」起算；任一分級欄位為「未判斷」或嚴重度為空 → 「待分級」（沒有優先級與期限）。
+- 狀態：新發現 → 處理中 → 已修復 → 已關閉；P2～P4 可「接受風險」，P1 不可（`src/contracts/domain.ts:20-49`；狀態流程本身尚未實作）。
+- 來源：手動、Dependabot、AWS Security Agent（`src/sources/sourceCatalog.ts`）。
+
+## 功能現況
+
+以工作目錄（`unit/ui-style` 分支、含未提交的版面改版）為準。
+
+**已實作**（walking skeleton＋版面改版）：
+- 啟動時建表，空資料庫自動載入 10 筆虛構手動漏洞（P1～P4 都有，3 筆處理中，3 筆期限早於今天）。
+- 漏洞列表頁（依優先級、期限排序，彩色優先級標籤）。
+- 「同步 GitHub」：從不連網的示範 client 匯入一筆「待分級」Dependabot 漏洞，以來源網址去重；成功／未設定／失敗三種訊息。
+- 共同版面：頁首、主要導覽、跳到主要內容、窄螢幕樣式，頁內網址皆為相對網址。
+
+**規劃中、尚未實作**（README 不可寫成現有功能）：漏洞詳細頁與 404、篩選與分頁、逾期標示、狀態流程與接受風險、新增／編輯表單、總覽頁、真正的 GitHub 串接（Octokit）、AWS Security Agent 審查意見匯入、PR 關閉後回寫「已修復」、一鍵開 GitHub Issue、AWS Security Agent 實驗功能、第二片 AI 修補建議（`vision-slice2.md`）。
+
+頁面與路由見 `api-documentation.md`；執行方式與環境變數見 `technology-stack.md`。

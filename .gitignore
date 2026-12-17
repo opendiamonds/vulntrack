@@ -38,3 +38,4 @@ data/*.db
 data/*.db-*
 coverage/
 data/scans/
+data/agent-loop/

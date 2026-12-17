@@ -1,54 +1,57 @@
-# 程式結構（vulntrack）
+# 程式結構（Code Structure）
 
-## 目錄配置
+## 目錄組織
 
 ```
 .
-├── src/securityAgent/        掃描領域模組（唯一的產品程式碼）
-├── test/securityAgent/       各模組的 Vitest 測試（一檔對一模組）
-├── test/fixtures/security-agent/  list-findings 報告範例與欄位對應說明
-├── scripts/scan-once.ts      開發用：真實跑一次掃描
-├── docs/                     PO 架構說明、分工、spike 決定
-├── vision.md / vision-slice2.md  產品願景（第一片／第二片）
-└── 設定檔：package.json、tsconfig.json、eslint.config.js、.prettierrc.json、.prettierignore、vitest.config.ts、.nvmrc、.env.example
+├── src/
+│   ├── server.ts            啟動程式（npm run dev）
+│   ├── app.ts               createApp(deps)：安全標頭、錯誤頁、路由、靜態檔
+│   ├── config.ts            非機密常數（AWS Security Agent 帳號名稱佔位值）
+│   ├── settings.ts          AppSettings 與 Clock
+│   ├── dates.ts             YYYY-MM-DD 日曆日計算
+│   ├── logger.ts            繁中單行終端機 log
+│   ├── contracts/           共用型別與介面（domain、github、registry、result、notices…）
+│   ├── db/                  open.ts、ensureSchema.ts、schema/（vulnerabilities 資料表）
+│   ├── triage/              優先級與期限規則
+│   ├── registry/            漏洞資料表的唯一讀寫元件
+│   ├── seed/                10 筆種子資料
+│   ├── sources/             來源清單
+│   ├── sync/                骨架同步
+│   ├── github/              開發用示範 GitHub client
+│   └── web/                 layout.tsx、paths.ts、listQuery.ts、routes/（list.tsx、sync.ts）
+├── public/style.css         唯一樣式表
+├── test/                    Vitest 測試，依 src 分資料夾；fakes/、helpers/
+├── docs/                    架構總覽與工作坊文件
+├── vision.md、vision-slice2.md   原始規格
+└── package.json、tsconfig.json、vitest.config.ts、eslint.config.js、.prettierrc.json、.nvmrc、.env.example
 ```
 
-規格預定但尚未存在：`src/server.ts`、`src/db/`、`src/views/`、`src/domain/`、`src/routes/`、`src/github/`、`src/sync/`、`src/config.ts`、`public/style.css`（`docs/team-plan.md` §2）。
+沒有 `README.md`。
 
 ## 檔案分類
 
-| 檔案 | 分類 | 行數 |
-|------|------|------|
-| `src/securityAgent/ports.ts` | Model（介面）＋錯誤型別 | 39 |
-| `src/securityAgent/targetUrl.ts` | Utility／Validator | 65 |
-| `src/securityAgent/report.ts` | Model（zod schema）＋ Validator | 68 |
-| `src/securityAgent/mapping.ts` | Service（純函式對應與去重） | 99 |
-| `src/securityAgent/scanService.ts` | Service／UseCase | 210 |
-| `src/securityAgent/importer.ts` | Repository 介面 ＋ UseCase ＋ 記憶體實作 | 89 |
-| `src/securityAgent/adapters.ts` | Adapter（子程序、檔案系統） | 263 |
-| `scripts/scan-once.ts` | Configuration／組裝（開發 CLI） | 53 |
-| `test/securityAgent/*.test.ts` | Test | 697 |
-| `test/fixtures/security-agent/*` | Test fixture | 80 |
+| 類別 | 檔案 |
+|---|---|
+| Model/Entity | `src/contracts/domain.ts`、`src/db/schema/vulnerabilities.ts` |
+| Controller/Handler | `src/web/routes/list.tsx`、`src/web/routes/sync.ts` |
+| Service/UseCase | `src/sync/skeletonSync.ts`、`src/triage/triageRules.ts`、`src/seed/seedData.ts` |
+| Repository/DAO | `src/registry/vulnRegistry.ts` |
+| Utility/Helper | `src/dates.ts`、`src/web/paths.ts`、`src/web/listQuery.ts`、`src/logger.ts` |
+| Configuration | `src/server.ts`、`src/app.ts`、`src/config.ts`、`src/settings.ts`、`src/sources/sourceCatalog.ts`、`src/db/open.ts` |
+| Middleware | `src/app.ts` 內的 `secureHeaders` 與 `onError` |
+| Migration | `src/db/ensureSchema.ts`（啟動時建表／補欄位，非版本化 migration） |
+| Static/Asset | `src/web/layout.tsx`（JSX 版面）、`public/style.css` |
+| Contracts | `src/contracts/*.ts`（介面、結果型別、訊息代碼、log 事件） |
+| Integration（示範） | `src/github/demoGitHubClient.ts` |
+| Test | `test/**/*.test.ts`、`test/fakes/*`、`test/helpers/*` |
 
-## 內部依賴（import 鄰接表）
+## 程式慣例
 
-- `targetUrl` → （無）
-- `report` → `zod`
-- `ports` → `targetUrl`（型別）
-- `mapping` → `report`、`targetUrl`（型別）
-- `scanService` → `mapping`、`ports`、`report`、`targetUrl`、`node:crypto`
-- `importer` → `mapping`、`scanService`（型別）
-- `adapters` → `ports`、`targetUrl`（型別）、`node:child_process`、`node:fs/promises`、`node:path`
-- `scripts/scan-once` → `adapters`、`scanService`、`targetUrl`
+- 每個檔案開頭有繁中說明註解，並標註需求編號（BR／FR／NFR）與 Unit 編號。
+- 工廠函式（`createXxx`）回傳實作介面的物件，不使用 class（`SchemaUpgradeError` 例外）。
+- 列舉以 `as const` 陣列定義，型別由陣列推導；中文名稱另以對照表提供。
+- 後續 Unit 擴充方式：在 `src/web/routes/` 新增 `register(app, deps)` 並在 `src/app.ts` 加一行；新資料表在 `src/db/schema/index.ts` 註冊。
+- 識別字英文 camelCase、型別 PascalCase；使用者看得到的文字皆為繁體中文。
 
-無循環依賴。
-
-## 程式模式
-
-- **結果型別（discriminated union）取代例外**：`{ ok: true, ... } | { ok: false, error }`（`TargetUrlResult`、`ReportResult`、`UploadResult`、`StartScanResult`）；只有 adapter 以 `ScanStepError(kind)` 丟出，由 `ScanService` 轉成 `ScanFailureKind`。
-- **依賴注入**：`ScanServiceOptions` 注入 cloner／runner／workspace，以及可替換的 `now`、`timeoutMs`、`newId`（讓測試可重現）。
-- **錯誤碼與訊息分離**：`targetUrlErrorMessage`、`reportErrorMessage`、`failureMessage` 把英文代碼轉成繁體中文畫面文字。
-- **ESM 相對匯入帶 `.js` 副檔名**（`moduleResolution: Bundler`）。
-- **檔頭註解標註需求編號**（FR／AC／A17），程式識別字英文 camelCase、型別 PascalCase。
-
-元件職責見 `component-inventory.md`。
+元件職責見 `component-inventory.md`；模組相依見 `dependencies.md`。

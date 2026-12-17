@@ -1,30 +1,59 @@
-# 依賴（vulntrack）
+# 相依關係（Dependencies）
 
-版本見 `technology-stack.md`；模組間 import 鄰接表見 `code-structure.md`。
+## 外部相依（`package.json`）
 
-## 外部套件依賴
+版本為 `package.json` 宣告的範圍；鎖定檔未開啟核對。
 
-- **執行期**：`zod`（只用於 `report.ts`）。其他全部是 Node.js 內建模組（`node:child_process`、`node:fs/promises`、`node:path`、`node:crypto`）。
-- **開發期**：TypeScript、tsx、Vitest、ESLint 生態系、Prettier、@types/node。
-- 版本以 `^` 宣告並由 `package-lock.json` 鎖定；本次掃描未執行 `npm audit`／`npm outdated`。
+### 執行期
 
-## 外部系統依賴（執行期，僅自動掃描）
+| 套件 | 版本 | 用途 | 使用處 |
+|---|---|---|---|
+| `hono` | ^5.0.3 | Web 框架、JSX、`secureHeaders`、`routePath`、`html` | `src/app.ts`、`src/web/` |
+| `@hono/node-server` | ^2.1.12 | Node HTTP 伺服器、`serveStatic` | `src/server.ts`、`src/app.ts` |
+| `drizzle-orm` | ^0.45.4 | ORM／查詢產生器、schema 定義 | `src/db/`、`src/registry/` |
+| `better-sqlite3` | ^13.2.0 | SQLite 驅動 | `src/db/open.ts` |
+| `zod` | ^4.6.7 | 查詢參數驗證 | `src/web/listQuery.ts` |
 
-| 依賴 | 用途 | 失敗時 |
-|------|------|--------|
-| `git` 與 github.com 網路存取 | 淺層 clone 公開 repo | `clone_failed` |
-| Claude Code CLI（`claude`，PATH 或 `claudeBin`） | 非互動執行審查 | `runner_missing`（ENOENT）、`runner_failed` |
-| `aws-agents-for-devsecops` plugin（`SECURITY_AGENT_PLUGIN_DIR`） | 審查流程指示 | `runner_failed` |
-| AWS 帳號：既有 Agent Space、IAM role、S3 bucket；本機 AWS 憑證；`zip` 等系統指令 | plugin 上傳與建立 code review job | `setup_missing`、`runner_failed`、`timeout` |
+### 開發
 
-上傳報告流程不需要任何外部系統。
+| 套件 | 版本 | 用途 |
+|---|---|---|
+| `typescript` | ^6.0.3 | 型別檢查 |
+| `tsx` | ^4.23.16 | 直接執行 TypeScript |
+| `vitest` | ^5.1.2 | 測試 |
+| `eslint` | ^10.17.0 | lint |
+| `@eslint/js` | ^10.0.1 | ESLint recommended 規則 |
+| `typescript-eslint` | ^8.75.0 | TypeScript lint 規則 |
+| `eslint-config-prettier` | ^10.2.0 | 關閉與 Prettier 衝突的規則 |
+| `globals` | ^17.15.0 | Node 全域變數宣告 |
+| `prettier` | ^3.10.3 | 格式化 |
+| `@types/node` | ^26.6.12 | Node 型別 |
+| `@types/better-sqlite3` | ^9.6.0 | better-sqlite3 型別 |
 
-## 內部依賴（跨元件）
+### 外部服務
 
-- 層次：`TargetUrl`、`Report` → `Mapping` → `ScanService` → `Importer`；`Ports` 被 `ScanService` 與 `Adapters` 共用；`ScanOnceScript` 組裝 `Adapters` + `ScanService`。
-- `Importer` 只以型別依賴 `ScanService`（`import type`）。
-- 無循環依賴。
+- GitHub REST API：介面已定義（`src/contracts/github.ts`），但目前沒有實作會呼叫它；示範 client 不連網。
+- 沒有其他網路服務、雲端服務或網路字型。
 
-## 預期的未來依賴
+## 內部模組相依
 
-骨架合併後：Hono 路由 → `ScanService`／`readReportUpload`／`importScanResult`；Drizzle store 實作 `ScanImportStore`，需要漏洞表上可查詢的去重鍵欄位與掃描紀錄表（`docs/team-plan.md`）。
+```
+server.ts      → app, db/open, db/ensureSchema, github/demoGitHubClient, logger,
+                 registry/vulnRegistry, seed/seedData, settings, sources/sourceCatalog, sync/skeletonSync
+app.ts         → contracts/app, web/layout, web/routes/list, web/routes/sync
+web/routes/list.tsx → contracts/{app,domain,notices,sources}, web/layout, web/listQuery, web/paths
+web/routes/sync.ts  → contracts/{app,notices,result,sync}
+web/layout.tsx → web/paths
+web/listQuery.ts → contracts/notices
+sync/skeletonSync.ts → contracts/{domain,github,logger,registry,result,settings,sync}, dates
+registry/vulnRegistry.ts → contracts/{app,domain,registry,result,sources}, dates, db/schema, triage/triageRules
+seed/seedData.ts → contracts/{domain,registry}, dates
+triage/triageRules.ts → contracts/{domain,triage}, dates
+settings.ts    → contracts/{settings,result}, config, dates
+db/ensureSchema.ts → contracts/app, db/schema
+db/open.ts     → contracts/app
+github/demoGitHubClient.ts → contracts/{github,result}
+logger.ts      → contracts/logger
+```
+
+沒有循環 import。`src/contracts/` 只被依賴、不依賴實作模組。

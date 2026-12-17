@@ -22,5 +22,21 @@
     "scope": "workshop",
     "status": "in-flight",
     "request": "e035b374"
+  },
+  {
+    "uuid": "01a276d5-ce6f-75b8-a81a-4179caffa474",
+    "slug": "ui-style-refresh",
+    "dirName": "261214-ui-style-refresh",
+    "scope": "express",
+    "status": "complete",
+    "request": "adeb04b7"
+  },
+  {
+    "uuid": "01a27f2c-4280-7533-9352-1827ebfc8a6f",
+    "slug": "readme-screenshots",
+    "dirName": "261216-readme-screenshots",
+    "scope": "express",
+    "status": "complete",
+    "request": "8b39a1cc"
   }
 ]

@@ -1,67 +1,57 @@
-# API 文件（vulntrack）
+# API 文件（API Documentation）
 
-## HTTP API
+## 外部 HTTP 介面（頁面與路由）
 
-目前沒有任何 HTTP 端點（Hono 伺服器尚未建立）。掃描頁（S7）的路由預計直接呼叫下列模組 API；`readReportUpload` 刻意不依賴 Hono，路由取得 `FormData` 後直接傳入。
+服務只監聽 `http://127.0.0.1:3000`（主機與埠寫死於 `src/server.ts:21-22`）。沒有登入或權限；所有回應都是伺服器端渲染的 HTML 或靜態檔，沒有 JSON API。
 
-## 內部模組 API（`src/securityAgent/`）
+| 方法與路徑 | 用途 | 回應 | 位置 |
+|---|---|---|---|
+| `GET /` | 漏洞列表頁 | 200 HTML | `src/web/routes/list.tsx:78` |
+| `POST /sync` | 同步 GitHub | 303 重導回 `/?notice=...` | `src/web/routes/sync.ts:32` |
+| `GET /style.css` | 樣式表 | 200 CSS（`serveStatic`，根目錄 `public/`） | `src/app.ts:52` |
+| 其他路徑 | — | Hono 預設 404（純文字，英文）；`GET /sync` 亦為 404 | — |
 
-### ScanService（`scanService.ts`）
+### GET / 查詢參數
 
-| 方法 | 輸入 | 輸出 | 說明 |
-|------|------|------|------|
-| `new ScanService(opts)` | `ScanServiceOptions { enabled, allowedOwners, cloner, runner, workspace, now?, timeoutMs?, newId? }` | — | `timeoutMs` 預設 `SCAN_TIMEOUT_MS`（60 分鐘） |
-| `start(targetUrl)` | string | `StartScanResult`：`{accepted:false, reason:"disabled"\|"busy"\|"invalid_format"\|"owner_not_allowed"}` 或 `{accepted:true, scanId, target, done: Promise<ScanSuccess\|ScanFailure>}` | 立即回傳，背景執行；檢查順序：啟用 → 網址 → 忙碌 |
-| `upload(targetUrl, reportText)` | string, string | `UploadResult`：`{ok:true, result: ScanSuccess}` 或 `{ok:false, reason: TargetUrlError\|ReportError}` | 同步；不受 `enabled` 影響 |
-| `isRunning` | — | boolean | |
-| `failureMessage(kind)` | `ScanFailureKind` | 繁中訊息 | |
+以 zod 逐欄驗證，單一欄位不合法只忽略該欄位，不回錯誤（`src/web/listQuery.ts`）。
 
-`ScanFailureKind`：`clone_failed`、`runner_missing`、`setup_missing`、`runner_failed`、`timeout`、`invalid_output`、`other`。
+| 參數 | 允許值 | 意義 |
+|---|---|---|
+| `notice` | `sync`、`no_token`、`sync_error` | 訊息代碼 |
+| `added`、`fixed` | 非負整數 | 同步新增筆數、自動改成已修復筆數 |
+| `reason` | `401`、`403`、`404`、`timeout`、`other` | 同步失敗原因 |
+| `sa_unset` | `1` | AWS Security Agent 帳號名稱尚未設定 |
 
-### Importer（`importer.ts`）
+頁面內容：頁首「VulnTrack」、導覽「漏洞列表」、標題「漏洞列表」與「同步 GitHub」按鈕、訊息區、漏洞表格（欄位：優先級、標題、受影響系統、嚴重度、狀態、修補期限、來源、處理人）或空狀態「目前沒有漏洞」。標題超過 80 字截斷加「…」，並連到 `vulns/<id>`（該路由尚未實作）。
 
-- `importScanResult(result, store): Promise<ScanRecord>`：失敗結果只寫紀錄；成功結果去重後 `saveScan(record, toCreate)`。
-- `interface ScanImportStore { findExistingDedupKeys(keys): Promise<ReadonlySet<string>>; saveScan(record, toCreate): Promise<void> }`：`saveScan` 合約要求單一交易。
-- `ScanRecord { scanId, method: "auto"|"upload", target: "owner/repo", commit|null, startedAt, finishedAt, status: "completed"|"failed", failure|null, findingCount, createdCount, skippedCount }`。
-- `InMemoryScanImportStore`：測試與未接 DB 時使用。
+### POST /sync 結果
 
-### Report（`report.ts`）
+| 情況 | 重導網址 | 畫面訊息（訊息區種類） |
+|---|---|---|
+| 成功 | `/?notice=sync&added=N&fixed=0[&sa_unset=1]` | 「同步完成：本次新增 N 筆、自動改成已修復 0 筆」（成功）；帳號未設定時多一行「尚未設定 AWS Security Agent 帳號名稱，這次沒有匯入 AWS Security Agent 的審查意見」 |
+| 未設定 token 或 repo | `/?notice=no_token` | 「尚未設定 GitHub token 或 repo」（需要注意） |
+| GitHub 錯誤 | `/?notice=sync_error&reason=…` | 「GitHub 同步失敗：請確認 token」（錯誤，`role="alert"`） |
 
-- `parseReport(text): ReportResult` — 錯誤：`too_large`（> `MAX_REPORT_BYTES` = 1 MiB）、`not_json`、`invalid_format`。
-- `readReportUpload(value: unknown)` — 錯誤：`missing`（非 Blob 或空檔）、`too_large`（不讀內容）。
-- `reportErrorMessage(error)`。
+訊息文字定義於 `src/contracts/notices.ts:66-73`，種類對照於 `src/web/routes/list.tsx:31-41`。
 
-輸入合約（`aws securityagent list-findings --output json`，額外欄位忽略）：
+### 全域行為
 
-```json
-{ "findingsSummaries": [ { "findingId": "≤200", "name": "≤5000", "status": "≤50",
-  "riskLevel": "選填", "riskType": "選填", "confidence": "選填", "createdAt": "≤100" } ] }
-```
+- 安全標頭（每個回應，含重導與錯誤頁）：CSP `default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'`，`X-Frame-Options: DENY`，`X-Content-Type-Options: nosniff`，`Referrer-Policy: no-referrer`，不送 HSTS（`src/app.ts:22-40`）。
+- 程式錯誤：500，繁中錯誤頁「發生錯誤，請稍後再試」與「回到漏洞列表」連結（`src/app.ts:43-47`、`src/web/layout.tsx:102-111`）。
 
-陣列上限 5000 筆。
+## 內部介面（`src/contracts/`）
 
-### TargetUrl（`targetUrl.ts`）
+| 介面 | 方法 | 說明 |
+|---|---|---|
+| `GitHubClient`（`github.ts`） | `listOpenDependabotAlerts`、`listPullRequestReviewComments`、`getIssueClosure`、`createIssue` | 全部回 `Result<…, GitHubErrorKind>`；錯誤種類 `unauthorized`／`forbidden`／`repo_not_found`／`timeout`／`other` |
+| `VulnRegistry`（`registry.ts`） | `create`、`list`、`isEmpty`、`existsBySourceKey` | 漏洞資料表唯一讀寫入口 |
+| `GitHubSync`（`sync.ts`） | `run(today)` | 回 `SyncSummary { added, fixed, securityAgentAccountUnset }` |
+| `TriageRules`（`triage.ts`） | `computePriority`、`computeDueDate` | 純函式 |
+| `SourceCatalog`（`sources.ts`） | `listSources`、`getSource`、`listManualSources`、`missingTriageFields` | 來源名稱唯一來源 |
+| `AppSettings`／`Clock`（`settings.ts`） | `github()`、`securityAgentAccount()`、`securityAgentReview()`／`today()` | `github()` 只回 repo，不回 token |
+| `Logger`（`logger.ts`） | `info`、`error` | 事件型別 `started`、`seeded`、`synced`、`sync_failed`、`app_error` |
+| `Result`（`result.ts`） | `ok`、`fail` | 預期失敗的回傳形狀與各元件原因代碼 |
 
-- `parseTargetUrl(input, allowedOwners): TargetUrlResult` — 只接受 `https://github.com/<owner>/<repo>[.git][/]`，不得含帳密、port、query、hash；名稱 `[A-Za-z0-9_.-]{1,100}`；錯誤 `invalid_format`、`owner_not_allowed`。
-- `parseAllowedOwners(raw)`、`targetUrlErrorMessage(error, allowedOwners)`。
+## 資料模型
 
-### Mapping（`mapping.ts`）
-
-- `toCandidates(findings, target, today): VulnImportCandidate[]`、`splitByExisting(candidates, existingKeys)`、`mapSeverity`、`truncateTitle`、`toLocalDate`、`dedupKeyFor`（格式 `aws-security-agent:<owner>/<repo>:<findingId>`，小寫）。
-- 常數 `SECURITY_AGENT_SOURCE = "AWS Security Agent"`、`MAX_TITLE_LENGTH = 200`。
-
-### Ports 與 Adapters
-
-介面 `RepoCloner.clone`、`ScanRunner.run`、`ScanWorkspace.create/remove`（`ports.ts`）；實作 `GitCloner`、`ClaudeCodeRunner`、`FsScanWorkspace` 與匯出常數 `REVIEW_PROMPT`、`ALLOWED_TOOLS`、`UNTRUSTED_AGENT_FILES`、`SETUP_MISSING_MARKER`、`SCAN_FAILED_MARKER`、函式 `extractReportJson`、`writePluginConfig`、`removeUntrustedAgentFiles`（`adapters.ts`）。職責見 `component-inventory.md`。
-
-## 外部介面（平台呼叫的）
-
-| 介面 | 呼叫方式 | 合約 |
-|------|----------|------|
-| git | `git clone --depth 1 --single-branch --no-tags -- <url>.git <dir>`；`git -C <dir> rev-parse HEAD` | `GIT_TERMINAL_PROMPT=0`，環境移除 GitHub token |
-| Claude Code CLI | `claude -p <REVIEW_PROMPT> --output-format json --plugin-dir <dir> --setting-sources user --strict-mcp-config --allowedTools ...`，cwd 為 clone 目錄 | 輸出 `{ result: string, is_error?: boolean }`；`result` 內取第一個 `{` 到最後一個 `}`；約定標記 `SETUP_MISSING`、`SCAN_FAILED` |
-| `.security-agent/config.json` | 平台預寫 | `{ agent_space_id: "as-...", region, code_reviews: {} }` |
-
-## 開發 CLI
-
-`npx tsx scripts/scan-once.ts https://github.com/<owner>/<repo>`；需 `SECURITY_AGENT_SPACE_ID`、`SECURITY_AGENT_PLUGIN_DIR`；結果寫入 `data/scans/last-run.json`；結束碼 0 成功、1 失敗或未啟動、2 參數不足。
+單一資料表 `vulnerabilities`（`src/db/schema/vulnerabilities.ts`）：`id`、`title`、`affected_system`、`severity`（critical／high／medium／low，可空）、`exposure`、`exploit_available`（unknown／yes／no）、`discovered_on`、`assignee`、`source`（manual／dependabot／aws_security_agent）、`source_url`、`source_key`、`status`（new／in_progress／fixed／closed／risk_accepted）、`priority`（P1～P4，可空＝待分級）、`due_date`、`issue_number`、`issue_url`、`created_at`。`(source, source_key)` 唯一索引用於去重；另有 priority、due_date、status、source 索引。`StatusChange` 型別已宣告，資料表尚未建立。
