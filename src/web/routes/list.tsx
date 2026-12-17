@@ -3,12 +3,15 @@
  * 中文名稱只從對照表與 SourceCatalog 取（NFR7.2）；文字一律跳脫輸出（BR7.2）。
  * 版面改版（261214-ui-style-refresh）：訊息種類（FR5.2、FR5.3）、表格捲動卡片（FR3.2、FR6.3）、
  * 空狀態卡片（FR6.4）；優先級 class 名稱不變（FR7.3）；標題連結與同步表單用相對網址（FR9.1）。
+ * U2 u2-shared-layout：優先級改用 PriorityBadge、同步按鈕改用 Button，class、文字與
+ * data-testid 不變，查詢次數不變（R4.5、NFR10.9）。
  */
 import type { Hono } from "hono";
 import type { AppDeps } from "../../contracts/app";
 import { severityLabels, vulnStatusLabels, type Vulnerability } from "../../contracts/domain";
 import { noticeMessages, type NoticeCode } from "../../contracts/notices";
 import type { SourceCatalog } from "../../contracts/sources";
+import { Button, PriorityBadge } from "../components";
 import { Layout, NoticeArea, renderDocument, type NoticeTone } from "../layout";
 import { parseListQuery } from "../listQuery";
 import { rootPrefix } from "../paths";
@@ -53,11 +56,7 @@ function VulnRow({
   return (
     <tr data-testid="vuln-row">
       <td>
-        {vuln.priority === null ? (
-          <span class="priority priority-untriaged">待分級</span>
-        ) : (
-          <span class={`priority priority-${vuln.priority.toLowerCase()}`}>{vuln.priority}</span>
-        )}
+        <PriorityBadge priority={vuln.priority} />
       </td>
       <td>
         <a href={`${prefix}vulns/${vuln.id}`} title={vuln.title}>
@@ -86,9 +85,7 @@ export function register(app: Hono, deps: AppDeps): void {
           <div class="page-heading">
             <h1>漏洞列表</h1>
             <form method="post" action={`${prefix}sync`}>
-              <button type="submit" class="button-primary" data-testid="sync-button">
-                同步 GitHub
-              </button>
+              <Button testId="sync-button">同步 GitHub</Button>
             </form>
           </div>
           <NoticeArea lines={noticeMessages(query.notice)} tone={noticeTone(query.notice.notice)} />
