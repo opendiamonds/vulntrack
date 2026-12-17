@@ -1,0 +1,20 @@
+{
+  "stage": "functional-design",
+  "unit": "u3-detail-and-404",
+  "upstream_ids": [
+    "AC6.3.1",
+    "AC6.3.2"
+  ],
+  "coverage": [
+    {
+      "id": "AC6.3.1",
+      "status": "Deferred",
+      "target": "code-generation：U3 顯示全部欄位、優先級、期限、狀態、Issue 連結與來源連結（functional-spec.md 第 5 節）；「是否逾期」由 u5-overdue、「狀態變更紀錄」由 u6-status-workflow 的 Code Generation 補上後才完整（Q1、Q5）"
+    },
+    {
+      "id": "AC6.3.2",
+      "status": "OK",
+      "target": "functional-spec.md"
+    }
+  ]
+}

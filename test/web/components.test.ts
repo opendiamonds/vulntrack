@@ -23,11 +23,18 @@ function render(node: unknown): string {
 }
 
 describe("SiteNav（R1、NFR4.13、NFR8.9）", () => {
-  it('current="list"、prefix="./"：漏洞列表 href="./" 且 aria-current="page"，只有一項', () => {
+  it('current="list"、prefix="./"：漏洞列表 href="./" 且 aria-current="page"，只列出已存在的頁面', () => {
     const html = render(SiteNav({ current: "list", prefix: "./" }));
     expect(html).toContain('<nav class="site-nav" aria-label="主要導覽">');
     expect(html).toMatch(/<a href="\.\/" aria-current="page">漏洞列表<\/a>/);
-    expect(html.split("<li>").length - 1).toBe(1);
+    // 已合併的頁面：漏洞列表、掃描、SOC 通報、受影響系統；總覽與新增漏洞尚未合併，不列出（R1.1）。
+    expect(html.split("<li>").length - 1).toBe(4);
+    expect(html).toContain('href="./scans"');
+    expect(html).toContain('href="./soc"');
+    expect(html).toContain('data-testid="nav-soc"');
+    expect(html).toContain('href="./systems"');
+    expect(html).not.toContain('href="./overview"');
+    expect(html.split('aria-current="page"').length - 1).toBe(1);
   });
 
   it('prefix="../" 且不帶 current：href="../"、沒有 aria-current、不含查詢字串', () => {

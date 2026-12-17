@@ -119,3 +119,19 @@ export function renderErrorPage(requestPath = "/") {
     </Layout>,
   );
 }
+
+/**
+ * 全站 404 頁（Issue #18 FR6.1）：所有未知路徑與不存在的 SOC 通報共用。
+ * 不顯示請求路徑本身；requestPath 只用來算相對網址。
+ */
+export function renderNotFoundPage(requestPath = "/") {
+  return renderDocument(
+    <Layout title="找不到頁面" requestPath={requestPath}>
+      <h1>找不到頁面</h1>
+      <p>這個網址沒有對應的頁面，可能已被移除或網址有誤。</p>
+      <p>
+        <a href={rootPrefix(requestPath)}>回到漏洞列表</a>
+      </p>
+    </Layout>,
+  );
+}

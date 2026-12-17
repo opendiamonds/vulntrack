@@ -9,17 +9,26 @@ import type { Child } from "hono/jsx";
 import type { Priority } from "../contracts/domain";
 
 /** 導覽列中可標示為「目前頁面」的項目（R1、Q1 = A）；頁面由負責的 Unit 加進 navEntries。 */
-export type NavItem = "list" | "overview" | "scans" | "new";
+export type NavItem = "list" | "overview" | "scans" | "new" | "soc" | "systems";
 
 interface NavEntry {
   item: NavItem;
   /** 相對網站根目錄的固定路徑；與 prefix 組成相對網址（NFR4.13）。 */
   path: string;
   label: string;
+  /** 測試用的 data-testid（可選）。 */
+  testId?: string;
 }
 
 /** 只列出已存在的頁面（R1.1）；U8、U16、U7 加頁面時各加一行。 */
-const navEntries: readonly NavEntry[] = [{ item: "list", path: "", label: "漏洞列表" }];
+const navEntries: readonly NavEntry[] = [
+  { item: "list", path: "", label: "漏洞列表" },
+  { item: "scans", path: "scans", label: "掃描" },
+  /* soc：Issue #18 FR1 */
+  { item: "soc", path: "soc", label: "SOC 通報", testId: "nav-soc" },
+  /* 261217-systems-summary FR5.1、FR5.2 */
+  { item: "systems", path: "systems", label: "受影響系統" },
+];
 
 /**
  * 主要導覽（R1）：目前頁面加 aria-current="page"（NFR8.9）。
@@ -34,6 +43,7 @@ export function SiteNav({ current, prefix }: { current?: NavItem; prefix: string
             <a
               href={`${prefix}${entry.path}`}
               aria-current={entry.item === current ? "page" : undefined}
+              data-testid={entry.testId}
             >
               {entry.label}
             </a>

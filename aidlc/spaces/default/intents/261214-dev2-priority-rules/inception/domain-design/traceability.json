@@ -1,0 +1,33 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": [
+    "US2.5",
+    "US4.7",
+    "US2.1",
+    "US2.2",
+    "US2.4",
+    "US4.3",
+    "US4.4",
+    "US4.5",
+    "US4.6",
+    "US2.3",
+    "US4.1",
+    "US4.2",
+    "US5.2"
+  ],
+  "coverage": [
+    { "id": "US2.1", "status": "OK", "target": "PriorityRules" },
+    { "id": "US2.2", "status": "OK", "target": "PriorityRules" },
+    { "id": "US2.4", "status": "OK", "target": "PriorityRules" },
+    { "id": "US2.5", "status": "OK", "target": "PriorityRules" },
+    { "id": "US4.3", "status": "OK", "target": "StatusRules" },
+    { "id": "US4.4", "status": "OK", "target": "StatusRules" },
+    { "id": "US4.5", "status": "OK", "target": "StatusRules" },
+    { "id": "US4.6", "status": "OK", "target": "StatusRules, StatusChange" },
+    { "id": "US4.7", "status": "OK", "target": "StatusRules" },
+    { "id": "US2.3", "status": "OK", "target": "PriorityRules" },
+    { "id": "US4.1", "status": "OK", "target": "StatusRules" },
+    { "id": "US4.2", "status": "OK", "target": "StatusRules" },
+    { "id": "US5.2", "status": "N/A", "target": "總覽頁屬 Issue #10，不在這份工作範圍；規則模組只提供已關閉紀錄的日期（AC4.6.2，StatusChange.changedOn）" }
+  ]
+}

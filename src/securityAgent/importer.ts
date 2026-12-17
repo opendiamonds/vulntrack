@@ -118,6 +118,46 @@ function toNewVuln(c: VulnImportCandidate, scanId: string): NewVulnFromScan {
   };
 }
 
+/** 成功取得 finding 後要匯入的內容（自動掃描與上傳報告共用）。 */
+export interface CompletedImport {
+  scanId: string;
+  method: ScanMethod;
+  /** 紀錄上的目標：owner/repo，或上傳報告時選的系統名稱 */
+  targetRepo: string;
+  commit: string | null;
+  startedAt: Date;
+  finishedAt: Date;
+  awsJobId: string | null;
+  codeReviewId: string | null;
+  candidates: readonly VulnImportCandidate[];
+  skippedMissingIdCount: number;
+  detailsFailed: boolean;
+}
+
+/** 依去重鍵略過已存在的 finding，計數後在單一交易中寫入。 */
+export async function importCompleted(
+  input: CompletedImport,
+  store: ScanImportStore,
+): Promise<ScanRecord> {
+  const { candidates, skippedMissingIdCount, detailsFailed, ...base } = input;
+  const existing = await store.findExistingDedupKeys(candidates.map((c) => c.dedupKey));
+  const { toCreate, existing: skipped } = splitByExisting(candidates, existing);
+  const record: ScanRecord = {
+    ...base,
+    status: "completed",
+    failureKind: null,
+    detailsFailed,
+    severityCounts: summarizeFindings(candidates),
+    createdCount: toCreate.length,
+    skippedExistingCount: skipped.length,
+    skippedMissingIdCount,
+  };
+  return store.finish(
+    record,
+    toCreate.map((c) => toNewVuln(c, input.scanId)),
+  );
+}
+
 /**
  * 寫入掃描結果。失敗或逾時的掃描只更新紀錄，不寫入任何漏洞；
  * 成功時依去重鍵略過已存在的 finding，計數後在單一交易中寫入。
@@ -149,21 +189,14 @@ export async function importScanResult(
     };
     return store.finish(record, []);
   }
-  const existing = await store.findExistingDedupKeys(result.candidates.map((c) => c.dedupKey));
-  const { toCreate, existing: skipped } = splitByExisting(result.candidates, existing);
-  const record: ScanRecord = {
-    ...base,
-    status: "completed",
-    failureKind: null,
-    detailsFailed: result.detailsFailed,
-    severityCounts: summarizeFindings(result.candidates),
-    createdCount: toCreate.length,
-    skippedExistingCount: skipped.length,
-    skippedMissingIdCount: result.skippedMissingIdCount,
-  };
-  return store.finish(
-    record,
-    toCreate.map((c) => toNewVuln(c, result.scanId)),
+  return importCompleted(
+    {
+      ...base,
+      candidates: result.candidates,
+      skippedMissingIdCount: result.skippedMissingIdCount,
+      detailsFailed: result.detailsFailed,
+    },
+    store,
   );
 }
 

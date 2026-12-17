@@ -1,12 +1,14 @@
 /**
  * C7 VulnRegistry：唯一讀寫漏洞資料表的元件（ADR-002）。
- * U1 提供 create、list、isEmpty、existsBySourceKey；其他操作由後續 Unit 新增。
+ * U1 提供 create、list、isEmpty、existsBySourceKey；U3 新增 getById（FR1.3、AC6.3.1、AC6.3.2）；
+ * 其他操作由後續 Unit 新增。
  */
 import type {
   IsoDate,
   Priority,
   Severity,
   SourceCode,
+  StatusChange,
   TriState,
   Vulnerability,
   VulnStatus,
@@ -51,6 +53,30 @@ export interface VulnList {
 
 export type CreateVulnerabilityReason = VulnRegistryReason | ValidationReason;
 
+/**
+ * 一個受影響系統的未關閉漏洞優先級分布（261217-systems-summary FR2、FR6）。
+ * total = p1 + p2 + p3 + p4 + untriaged（FR2.4）。
+ */
+export interface SystemSummary {
+  affectedSystem: string;
+  p1: number;
+  p2: number;
+  p3: number;
+  p4: number;
+  /** priority 為 null 的未關閉漏洞數（FR2.3）。 */
+  untriaged: number;
+  total: number;
+}
+
+/**
+ * 詳細頁需要的一筆漏洞與它的狀態變更紀錄（C7，U3）。
+ * U3 版本 changes 一律為空陣列；U6 建立 status_changes 表後改成讀表（由新到舊）。
+ */
+export interface VulnDetail {
+  vuln: Vulnerability;
+  changes: StatusChange[];
+}
+
 export interface VulnRegistry {
   create(
     input: NewVulnerabilityInput,
@@ -61,4 +87,11 @@ export interface VulnRegistry {
   list(filters: ListFilters, page: number, today: IsoDate): VulnList;
   isEmpty(): boolean;
   existsBySourceKey(source: SourceCode, sourceKey: string): boolean;
+  /**
+   * 依受影響系統彙總未關閉漏洞（261217-systems-summary FR2、FR3、FR6）。
+   * 只有已關閉或接受風險漏洞的系統不出現；依 P1→P4→待分級由多到少、再依名稱碼位排序。
+   */
+  summarizeOpenBySystem(): SystemSummary[];
+  /** 依主鍵取一筆；找不到回 not_found（C7、NFR10.4）。只讀，不需要「今天」。 */
+  getById(id: number): Result<VulnDetail, "not_found">;
 }

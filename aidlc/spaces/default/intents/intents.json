@@ -8,6 +8,14 @@
     "request": "80d62ac2"
   },
   {
+    "uuid": "01a27380-9d63-71b5-8652-fb4440daffb9",
+    "slug": "dev2-priority-rules",
+    "dirName": "261214-dev2-priority-rules",
+    "scope": "workshop",
+    "status": "complete",
+    "request": "fa4d3197"
+  },
+  {
     "uuid": "01a27391-dade-77ee-9ad8-919deb14bd6c",
     "slug": "security-agent-scan",
     "dirName": "261214-security-agent-scan",
@@ -30,5 +38,20 @@
     "scope": "express",
     "status": "complete",
     "request": "8b39a1cc"
+  },
+  {
+    "uuid": "01a2819f-bd70-706b-9a16-8e9f0c7d5a6d",
+    "slug": "systems-summary",
+    "dirName": "261217-systems-summary",
+    "scope": "express",
+    "status": "complete"
+  },
+  {
+    "uuid": "01a28210-4280-75d2-a682-47ab8f61552e",
+    "slug": "soc-inventory",
+    "dirName": "261217-soc-inventory",
+    "scope": "express",
+    "status": "complete",
+    "request": "036f46a5"
   }
 ]

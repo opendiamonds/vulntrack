@@ -3,8 +3,12 @@
  * 只有程式錯誤（bug、資料庫壞掉）才 throw。各元件只能新增自己的代碼。
  */
 
+/**
+ * 失敗分支的 reasons 是可選的完整原因清單（第一項等於 reason），
+ * 由 failAll 產生（261214-dev2-priority-rules U3，BR7.4、NFR2.2）；既有的 fail() 不帶這個欄位。
+ */
 export type Result<T, R> =
-  { ok: true; value: T } | { ok: false; reason: R; fields?: Record<string, R> };
+  { ok: true; value: T } | { ok: false; reason: R; reasons?: R[]; fields?: Record<string, R> };
 
 export function ok<T>(value: T): { ok: true; value: T } {
   return { ok: true, value };
@@ -17,12 +21,34 @@ export function fail<R>(
   return fields === undefined ? { ok: false, reason } : { ok: false, reason, fields };
 }
 
+/**
+ * 一次回報多個原因（BR7.4、NFR2.2）：reason 取 reasons[0]；非空陣列型別保證至少一項。
+ * fields 為 undefined 時結果不放 fields 鍵。
+ */
+export function failAll<R>(
+  reasons: [R, ...R[]],
+  fields?: Record<string, R>,
+): { ok: false; reason: R; reasons: R[]; fields?: Record<string, R> } {
+  const [reason] = reasons;
+  const all: R[] = [...reasons];
+  return fields === undefined
+    ? { ok: false, reason, reasons: all }
+    : { ok: false, reason, reasons: all, fields };
+}
+
 /** GitHubSync（C10）。 */
 export type GitHubSyncReason = "sync_busy";
 
-/** StatusWorkflow（C6，U6 實作）。 */
+/** TriageRules（C5，U1）。 */
+export type TriageReason = "invalid_date";
+
+/**
+ * StatusWorkflow（C6，由 261214-dev2-priority-rules U3 實作）。
+ * status_unchanged 由 U3 新增（BR7.1）；accepted_risk_edit_would_be_p1、cannot_revert_to_unknown 屬 checkEdit（#9）。
+ */
 export type StatusWorkflowReason =
   | "transition_not_allowed"
+  | "status_unchanged"
   | "must_pass_in_progress_and_fixed"
   | "must_be_in_progress_first"
   | "retest_method_required"
