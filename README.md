@@ -49,6 +49,7 @@ GitHub 回傳錯誤（例如 401）時顯示的錯誤訊息（`/?notice=sync_err
 - **SOC 通報上傳與立即盤點**：在「SOC 通報」頁上傳 SOC 通報 JSON（1 MB 以內），立即列出每則通報相關的未關閉漏洞與受影響系統，並標出需要人工確認的項目。
 - **漏洞趨勢頁（`/trends`）**：從今天往回每 7 天一段（可選 4／12／26 週），列出各段新發現數、嚴重度與來源組成、至今仍未關閉數，並比較最近 4 週與前 4 週。
 - **AWS Security Agent 掃描（實驗功能，尚無畫面）**：`src/securityAgent/` 已有依 GitHub URL 掃描、解析報告、對應並去重漏洞的模組。目前只能用開發指令手動跑一次：`npx tsx scripts/scan-once.ts https://github.com/<owner>/<repo>`，結果寫到 `data/scans/last-run.json`，不寫入資料庫。需要先設定下方的 `SECURITY_AGENT_*` 變數，而且會呼叫真正的 AWS 服務。
+- **漏洞分析代理（實驗功能，預設關閉）**：在「漏洞分析代理」頁用一句中文提問，由本機的 Claude Code 依漏洞資料快照（不含處理人與連結）在背景回答；在 `.env` 設定 `ANALYSIS_AGENT_ENABLED=true` 並安裝 Claude Code CLI 才會啟用。
 
 ### 規劃中（尚未實作）
 

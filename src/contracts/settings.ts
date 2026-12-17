@@ -29,4 +29,6 @@ export interface AppSettings {
   securityAgentAccount(): SecurityAgentAccount;
   /** 預設關閉（U16 實驗功能）。 */
   securityAgentReview(): Result<SecurityAgentReviewSettings, "security_agent_review_disabled">;
+  /** 漏洞分析代理是否啟用；預設關閉，只有 ANALYSIS_AGENT_ENABLED=true 時開啟（261217-analysis-agent FR1.1）。 */
+  analysisAgentEnabled(): boolean;
 }

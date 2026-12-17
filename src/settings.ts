@@ -15,12 +15,15 @@ export interface SettingsInput {
   repo: string | undefined;
   /** 預設取 src/config.ts 的值；測試可指定。 */
   securityAgentAccountName?: string;
+  /** 漏洞分析代理是否啟用，預設 false（261217-analysis-agent FR1.1）。 */
+  analysisAgentEnabled?: boolean;
 }
 
 export function createSettings({
   token,
   repo,
   securityAgentAccountName: accountName = securityAgentAccountName,
+  analysisAgentEnabled = false,
 }: SettingsInput): AppSettings {
   const trimmedRepo = repo?.trim() ?? "";
   // 只留下布林值；token 本身不存在任何物件屬性或閉包變數中。
@@ -32,6 +35,7 @@ export function createSettings({
       isPlaceholder: accountName === securityAgentAccountPlaceholder,
     }),
     securityAgentReview: () => fail("security_agent_review_disabled"),
+    analysisAgentEnabled: () => analysisAgentEnabled,
   };
 }
 

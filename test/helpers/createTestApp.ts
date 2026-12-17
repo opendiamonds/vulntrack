@@ -1,4 +1,5 @@
 import type { Hono } from "hono";
+import { createAnalysisAgentWeb } from "../../src/analysisAgent/web/createAnalysisAgentWeb";
 import { createApp } from "../../src/app";
 import type { AppDatabase, AppDeps } from "../../src/contracts/app";
 import type { IsoDate } from "../../src/contracts/domain";
@@ -11,6 +12,7 @@ import { createSettings, fixedClock } from "../../src/settings";
 import { createSocReportStore } from "../../src/soc/socReportStore";
 import { sourceCatalog } from "../../src/sources/sourceCatalog";
 import { createSkeletonSync } from "../../src/sync/skeletonSync";
+import { createFakeAnalysisRunner, type FakeAnalysisRunner } from "../fakes/fakeAnalysisRunner";
 import { createFakeGitHubClient, type FakeGitHubClient } from "../fakes/fakeGitHubClient";
 import { createFakeLogger, type FakeLogger } from "../fakes/fakeLogger";
 import { createTestDb } from "./createTestDb";
@@ -33,6 +35,19 @@ export interface TestAppOptions {
   allowedOwners?: string;
   /** 掃描編號產生器；預設 scan-1、scan-2…。 */
   newScanId?: () => string;
+  /** 漏洞分析代理（261217-analysis-agent NFR4）；預設關閉、假 runner 立即回答。 */
+  analysisAgent?: TestAnalysisAgentOptions;
+}
+
+export interface TestAnalysisAgentOptions {
+  /** 預設 false；options.settings 有給時以它的 analysisAgentEnabled() 為準。 */
+  enabled?: boolean;
+  runner?: FakeAnalysisRunner;
+  timeoutMs?: number;
+  /** 提問時間；預設固定為 2026-12-14 09:30（本機時間）。 */
+  now?: () => Date;
+  /** 問題編號；預設 q-1、q-2…。 */
+  newId?: () => string;
 }
 
 /** SOC 通報預設的上傳時間（固定值，讓結果可重現）。 */
@@ -45,6 +60,8 @@ export interface TestApp {
   client: FakeGitHubClient;
   logger: FakeLogger;
   scanWeb: ScanWeb;
+  /** 注入給漏洞分析代理的假 runner。 */
+  analysisRunner: FakeAnalysisRunner;
 }
 
 /** 記憶體資料庫、固定 Clock（預設 2026-12-14）、假 client、假 logger、測試用設定 → createApp。 */
@@ -53,7 +70,12 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
   const today = options.today ?? testToday;
   const clock = fixedClock(today);
   const settings =
-    options.settings ?? createSettings({ token: testToken, repo: "test-owner/test-repo" });
+    options.settings ??
+    createSettings({
+      token: testToken,
+      repo: "test-owner/test-repo",
+      analysisAgentEnabled: options.analysisAgent?.enabled ?? false,
+    });
   const client = options.client ?? createFakeGitHubClient();
   const logger = createFakeLogger();
   const baseRegistry = createVulnRegistry({ db, sources: sourceCatalog });
@@ -72,6 +94,19 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     now: () => new Date("2026-12-14T05:30:00Z"),
     newId: options.newScanId ?? (() => `scan-${++scanCounter}`),
   });
+  const agentOptions = options.analysisAgent ?? {};
+  const analysisRunner = agentOptions.runner ?? createFakeAnalysisRunner();
+  let questionCounter = 0;
+  const analysisAgent = createAnalysisAgentWeb({
+    settings,
+    runner: analysisRunner,
+    registry,
+    clock,
+    logger,
+    now: agentOptions.now ?? (() => new Date(2026, 11, 14, 9, 30)),
+    newId: agentOptions.newId ?? (() => `q-${++questionCounter}`),
+    ...(agentOptions.timeoutMs !== undefined && { timeoutMs: agentOptions.timeoutMs }),
+  });
   const deps: AppDeps = {
     db,
     clock,
@@ -86,6 +121,7 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
       now: options.socNow ?? (() => new Date(testUploadedAt)),
     }),
     scans: scanWeb.deps,
+    analysisAgent,
   };
-  return { app: createApp(deps), deps, db, client, logger, scanWeb };
+  return { app: createApp(deps), deps, db, client, logger, scanWeb, analysisRunner };
 }
