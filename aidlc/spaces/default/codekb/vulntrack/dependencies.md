@@ -12,7 +12,7 @@
 | `@hono/node-server` | ^2.1.12 | Node HTTP 伺服器、`serveStatic` | `src/server.ts`、`src/app.ts` |
 | `drizzle-orm` | ^0.45.4 | ORM／查詢產生器、schema 定義 | `src/db/`、`src/registry/` |
 | `better-sqlite3` | ^13.2.0 | SQLite 驅動 | `src/db/open.ts` |
-| `zod` | ^4.6.7 | 查詢參數驗證 | `src/web/listQuery.ts` |
+| `zod` | ^4.6.7 | 查詢參數驗證（每欄 `.catch(undefined)`）、Security Agent 報告驗證 | `src/web/listQuery.ts`、`src/securityAgent/report.ts` |
 
 ### 開發
 
@@ -33,6 +33,7 @@
 ### 外部服務
 
 - GitHub REST API：介面已定義（`src/contracts/github.ts`），但目前沒有實作會呼叫它；示範 client 不連網。
+- 本機外部程式（實驗功能，尚未接線）：`src/securityAgent/adapters.ts` 以子程序呼叫 git 與 Claude Code CLI（經 AWS Security Agent plugin）；測試一律注入假實作。
 - 沒有其他網路服務、雲端服務或網路字型。
 
 ## 內部模組相依
@@ -54,6 +55,7 @@ db/ensureSchema.ts → contracts/app, db/schema
 db/open.ts     → contracts/app
 github/demoGitHubClient.ts → contracts/{github,result}
 logger.ts      → contracts/logger
+securityAgent/* → 模組內部（ports、types、targetUrl、report、mapping…，以 .js 副檔名匯入）；不被 app.ts／server.ts 匯入
 ```
 
-沒有循環 import。`src/contracts/` 只被依賴、不依賴實作模組。
+沒有循環 import（`src/securityAgent/types.ts` 檔頭說明 ScanService 與 importer 之間刻意避免型別循環）。`src/contracts/` 只被依賴、不依賴實作模組。

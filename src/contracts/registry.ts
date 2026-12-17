@@ -51,6 +51,21 @@ export interface VulnList {
 
 export type CreateVulnerabilityReason = VulnRegistryReason | ValidationReason;
 
+/**
+ * 一個受影響系統的未關閉漏洞優先級分布（261217-systems-summary FR2、FR6）。
+ * total = p1 + p2 + p3 + p4 + untriaged（FR2.4）。
+ */
+export interface SystemSummary {
+  affectedSystem: string;
+  p1: number;
+  p2: number;
+  p3: number;
+  p4: number;
+  /** priority 為 null 的未關閉漏洞數（FR2.3）。 */
+  untriaged: number;
+  total: number;
+}
+
 export interface VulnRegistry {
   create(
     input: NewVulnerabilityInput,
@@ -61,4 +76,9 @@ export interface VulnRegistry {
   list(filters: ListFilters, page: number, today: IsoDate): VulnList;
   isEmpty(): boolean;
   existsBySourceKey(source: SourceCode, sourceKey: string): boolean;
+  /**
+   * 依受影響系統彙總未關閉漏洞（261217-systems-summary FR2、FR3、FR6）。
+   * 只有已關閉或接受風險漏洞的系統不出現；依 P1→P4→待分級由多到少、再依名稱碼位排序。
+   */
+  summarizeOpenBySystem(): SystemSummary[];
 }

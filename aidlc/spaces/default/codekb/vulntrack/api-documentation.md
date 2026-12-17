@@ -9,7 +9,9 @@
 | `GET /` | 漏洞列表頁 | 200 HTML | `src/web/routes/list.tsx:78` |
 | `POST /sync` | 同步 GitHub | 303 重導回 `/?notice=...` | `src/web/routes/sync.ts:32` |
 | `GET /style.css` | 樣式表 | 200 CSS（`serveStatic`，根目錄 `public/`） | `src/app.ts:52` |
-| 其他路徑 | — | Hono 預設 404（純文字，英文）；`GET /sync` 亦為 404 | — |
+| 其他路徑 | — | Hono 預設 404（純文字，英文）；`GET /sync`、`GET /systems`（尚未實作，Issue #15）、`GET /vulns/<id>` 皆為 404 | — |
+
+`serveStatic` 以 `app.get("*")` 排在所有路由之後（`src/app.ts:52`），新路由必須在它之前註冊。
 
 ### GET / 查詢參數
 
@@ -44,7 +46,7 @@
 | 介面 | 方法 | 說明 |
 |---|---|---|
 | `GitHubClient`（`github.ts`） | `listOpenDependabotAlerts`、`listPullRequestReviewComments`、`getIssueClosure`、`createIssue` | 全部回 `Result<…, GitHubErrorKind>`；錯誤種類 `unauthorized`／`forbidden`／`repo_not_found`／`timeout`／`other` |
-| `VulnRegistry`（`registry.ts`） | `create`、`list`、`isEmpty`、`existsBySourceKey` | 漏洞資料表唯一讀寫入口 |
+| `VulnRegistry`（`registry.ts`） | `create`、`list`、`isEmpty`、`existsBySourceKey` | 漏洞資料表唯一讀寫入口；`list(filters, page, today)` 目前忽略三個參數、回全部列（`src/registry/vulnRegistry.ts:109-122`）；沒有任何彙總方法。介面新增方法時，實作 `createVulnRegistry` 與測試的 `wrapRegistry`（以 `...registry` 展開）需同步 |
 | `GitHubSync`（`sync.ts`） | `run(today)` | 回 `SyncSummary { added, fixed, securityAgentAccountUnset }` |
 | `TriageRules`（`triage.ts`） | `computePriority`、`computeDueDate` | 純函式 |
 | `SourceCatalog`（`sources.ts`） | `listSources`、`getSource`、`listManualSources`、`missingTriageFields` | 來源名稱唯一來源 |
@@ -54,4 +56,4 @@
 
 ## 資料模型
 
-單一資料表 `vulnerabilities`（`src/db/schema/vulnerabilities.ts`）：`id`、`title`、`affected_system`、`severity`（critical／high／medium／low，可空）、`exposure`、`exploit_available`（unknown／yes／no）、`discovered_on`、`assignee`、`source`（manual／dependabot／aws_security_agent）、`source_url`、`source_key`、`status`（new／in_progress／fixed／closed／risk_accepted）、`priority`（P1～P4，可空＝待分級）、`due_date`、`issue_number`、`issue_url`、`created_at`。`(source, source_key)` 唯一索引用於去重；另有 priority、due_date、status、source 索引。`StatusChange` 型別已宣告，資料表尚未建立。
+單一資料表 `vulnerabilities`（`src/db/schema/vulnerabilities.ts`）：`id`、`title`、`affected_system`、`severity`（critical／high／medium／low，可空）、`exposure`、`exploit_available`（unknown／yes／no）、`discovered_on`、`assignee`、`source`（manual／dependabot／aws_security_agent）、`source_url`、`source_key`、`status`（new／in_progress／fixed／closed／risk_accepted）、`priority`（P1～P4，可空＝待分級）、`due_date`、`issue_number`、`issue_url`、`created_at`。`(source, source_key)` 唯一索引用於去重；另有 priority、due_date、status、source 索引，`affected_system` 沒有索引（`src/db/schema/vulnerabilities.ts:35-42`）。`affected_system` 為 `trim()` 後的自由文字，不做正規化；`create` 時狀態只能是 `new`（種子可為 `in_progress`，`src/registry/vulnRegistry.ts:30-37`）。`StatusChange` 型別已宣告，資料表尚未建立。

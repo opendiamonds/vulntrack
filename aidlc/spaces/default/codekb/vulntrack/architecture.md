@@ -4,7 +4,7 @@
 
 ### System Overview
 
-單一 Node.js 程序：Hono 伺服器在 `127.0.0.1:3000` 以 Hono JSX 做伺服器端渲染，資料存在本機 SQLite（`data/app.db`，Drizzle ORM＋better-sqlite3）。瀏覽器端沒有 JavaScript，只有一份手寫 `public/style.css`。GitHub 以 `GitHubClient` 介面注入；骨架階段一律使用不連網的示範 client（`src/server.ts:61-62`）。
+單一 Node.js 程序：Hono 伺服器在 `127.0.0.1:3000` 以 Hono JSX 做伺服器端渲染，資料存在本機 SQLite（`data/app.db`，Drizzle ORM＋better-sqlite3）。瀏覽器端沒有 JavaScript，只有一份手寫 `public/style.css`。GitHub 以 `GitHubClient` 介面注入；骨架階段一律使用不連網的示範 client（`src/server.ts:61-62`）。AWS Security Agent 掃描的領域模組（`src/securityAgent/`）已在程式中，但尚未註冊進 `createApp`／`AppDeps`，不在執行路徑上。
 
 ### Architectural Style
 
@@ -31,9 +31,10 @@ flowchart LR
   Registry --> DB["Database Layer<br/>data/app.db"]
   Server --> Seed["SeedData"]
   Seed --> Registry
+  SA["Security Agent Module<br/>（尚未接線）"]
 ```
 
-文字版：瀏覽器呼叫 App Assembly；它掛上列表路由、同步路由與靜態樣式表。列表路由從 VulnRegistry 讀漏洞，以 Web Layout 與 SourceCatalog 輸出頁面。同步路由呼叫 SkeletonSync，後者檢查設定、向 GitHub client 取警示、寫入 VulnRegistry 並記 log。VulnRegistry 寫入前以 TriageRules 算優先級與期限，資料存於 Database Layer。Server Bootstrap 啟動時以 SeedData 經 VulnRegistry 載入種子。元件細節見 `component-inventory.md`。
+文字版（Security Agent Module 尚未接上任何元件，圖中為孤立節點）：瀏覽器呼叫 App Assembly；它掛上列表路由、同步路由與靜態樣式表。列表路由從 VulnRegistry 讀漏洞，以 Web Layout 與 SourceCatalog 輸出頁面。同步路由呼叫 SkeletonSync，後者檢查設定、向 GitHub client 取警示、寫入 VulnRegistry 並記 log。VulnRegistry 寫入前以 TriageRules 算優先級與期限，資料存於 Database Layer。Server Bootstrap 啟動時以 SeedData 經 VulnRegistry 載入種子。元件細節見 `component-inventory.md`。
 
 ### Data Flow
 
@@ -48,11 +49,14 @@ flowchart LR
 - **Result 物件**：預期中的失敗回 `{ ok: false, reason }`，只有程式錯誤才 throw（`src/contracts/result.ts`）。
 - **啟動時建表、不做 migration**：以 Drizzle schema 為唯一來源，只會 CREATE TABLE 或 ADD COLUMN（`src/db/ensureSchema.ts`）。
 - **安全預設**：只監聽 127.0.0.1、嚴格 CSP（禁止 script）、token 不保存於設定物件、log 事件為固定欄位型別（`src/app.ts:22-40`、`src/settings.ts`、`src/contracts/logger.ts`）。
-- **相對網址**：頁內連結由請求路徑算出相對前綴，以支援編輯器的轉址網址（`src/web/paths.ts`）。
+- **相對網址**：頁內連結由請求路徑算出相對前綴，以支援編輯器的轉址網址（`src/web/paths.ts`）；`rootPrefix("/systems")` 回 `./`（`src/web/paths.ts:13-17`）。
+- **路由擴充點**：`src/app.ts:49-50` 以 `registerX(app, deps)` 逐一註冊路由，`serveStatic` 必須留在最後（`src/app.ts:52`）；檔頭（`src/app.ts:2-3`）約定新頁面放在 `src/web/routes/*.tsx` 並在此加一行。`AppDeps`（`src/contracts/app.ts:17-26`）依 NFR7.4 只允許新增欄位。
+- **單一資料擁有者**：`VulnRegistry` 是唯一讀寫漏洞表的元件（`src/contracts/registry.ts:2`、ADR-002）；新的讀取需求（例如彙總）應擴充這個介面，不在路由直接查 `deps.db`。
+- **導覽型別**：`NavItem`（`src/web/layout.tsx:18`）目前只有 `"list"`，決定哪個導覽項帶 `aria-current="page"`；`Layout` 也用於 500 錯誤頁，改動會影響每一頁。
 
 ### Improvement Opportunities
 
-見 `code-quality-assessment.md` 的技術債清單（重導網址非相對、缺 404 頁與詳細頁路由、尚無真正的 GitHub client）。
+見 `code-quality-assessment.md` 的技術債清單（`list()` 忽略篩選與分頁且無彙總查詢、重導網址非相對、缺 404 頁與詳細頁路由、尚無真正的 GitHub client、Security Agent 模組未接線）。
 
 ## Interaction Diagrams
 

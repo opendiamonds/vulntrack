@@ -4,7 +4,7 @@
 
 | 項目 | 版本／設定 | 來源 |
 |---|---|---|
-| TypeScript | ^6.0.3，`strict`、`noUncheckedIndexedAccess`、`noEmit`、JSX 由 `hono/jsx` 提供 | `package.json`、`tsconfig.json` |
+| TypeScript | ^6.0.3，`strict`＋`noUncheckedIndexedAccess`＋`noImplicitOverride`＋`noFallthroughCasesInSwitch`、`noEmit`、`moduleResolution: Bundler`、`jsx: react-jsx`＋`jsxImportSource: hono/jsx`；`include` 含 `src`、`test`、`scripts`、`*.config.ts` | `package.json`、`tsconfig.json` |
 | Node.js | 24（LTS） | `.nvmrc` |
 | 套件管理 | npm（`package.json`＋`package-lock.json`），ES modules | `package.json` |
 | 執行 TypeScript | `tsx` 直接執行，不先編譯 | `package.json` scripts |

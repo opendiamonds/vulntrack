@@ -64,7 +64,7 @@
 
 ### Web Layout
 - 位置：`src/web/layout.tsx`、`src/web/paths.ts`
-- 職責：共同版面（跳到主要內容、頁首、導覽、主體容器）、訊息區（成功／需要注意／錯誤）、500 錯誤頁、相對網址前綴。
+- 職責：共同版面（跳到主要內容、頁首、導覽、主體容器）、訊息區（成功／需要注意／錯誤）、500 錯誤頁、相對網址前綴。導覽目前只有一項「漏洞列表」，`NavItem = "list"`（`layout.tsx:18`、`:51-57`）決定哪一項帶 `aria-current="page"`。
 - 相依：hono/jsx、hono/html。
 
 ### List Route
@@ -82,7 +82,12 @@
 - 職責：全站樣式；色碼集中在 `:root`、優先級彩色標籤、訊息區三色、表格捲動卡片、焦點外框、640px 以下窄螢幕樣式；不載入外部字型或資源。
 - 相依：無。
 
+### Security Agent Module
+- 位置：`src/securityAgent/`（`targetUrl`、`report`、`mapping`、`importer`、`scanService`、`codeReviewRegistry`、`ports`、`types`、`adapters`）
+- 職責：AWS Security Agent 掃描的領域邏輯——目標 GitHub URL 白名單驗證、報告解析（zod，1 MB 上限）、finding 對應與去重、匯入為待分級漏洞並留掃描紀錄、單一併行與逾時的掃描流程；`adapters.ts` 以 `execFile` 參數陣列呼叫 git／Claude Code。importer 與 codeReviewRegistry 目前只有記憶體實作。
+- 相依：自身的 ports；尚未註冊進 App Assembly／`AppDeps`，也未使用 `VulnRegistry` 介面型別。本次只略讀檔頭。
+
 ### Test Support
-- 位置：`test/fakes/`、`test/helpers/`
-- 職責：假 GitHub client（可設定回傳與記錄呼叫）、假 logger、記憶體資料庫、組出固定日期（2026-12-14）測試 app 的 `createTestApp`。
+- 位置：`test/fakes/`、`test/helpers/`、`test/fixtures/`
+- 職責：假 GitHub client（可設定回傳與記錄呼叫）、假 logger、記憶體資料庫、Security Agent 報告範例；`createTestApp(options)`（`test/helpers/createTestApp.ts:36-60`）組出固定日期（2026-12-14）測試 app，預設載入 10 筆種子，`seed: false` 得空資料庫，`wrapRegistry` 可替換登錄方法（例如 throw 以測 500）。
 - 相依：App Assembly、Database Layer、VulnRegistry、SeedData、Settings and Clock、SourceCatalog、SkeletonSync。
