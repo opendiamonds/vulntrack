@@ -15,7 +15,7 @@ export function renderDocument(page: Child) {
 }
 
 /** 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來。 */
-export type NavItem = "list";
+export type NavItem = "list" | "scans";
 
 export function Layout({
   title,
@@ -52,6 +52,14 @@ export function Layout({
                 <li>
                   <a href={prefix} aria-current={current === "list" ? "page" : undefined}>
                     漏洞列表
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={`${prefix}scans`}
+                    aria-current={current === "scans" ? "page" : undefined}
+                  >
+                    掃描
                   </a>
                 </li>
               </ul>

@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import type { AppDeps } from "./contracts/app";
+import { register as registerScans } from "./securityAgent/web/routes";
 import { renderErrorPage } from "./web/layout";
 import { register as registerList } from "./web/routes/list";
 import { register as registerSync } from "./web/routes/sync";
@@ -48,6 +49,7 @@ export function createApp(deps: AppDeps): Hono {
 
   registerList(app, deps);
   registerSync(app, deps);
+  registerScans(app, deps);
 
   app.get("*", serveStatic({ root: publicDir }));
 

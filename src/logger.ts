@@ -16,6 +16,12 @@ export function formatLogEvent(event: LogEvent): string {
       return `同步失敗：${event.reason}`;
     case "app_error":
       return `程式錯誤：${event.errorName}（${event.path}）`;
+    case "scan_finished":
+      return `掃描 ${event.scanId}（${event.targetRepo}）：${event.status}${
+        event.reason === null ? "" : `，原因 ${event.reason}`
+      }`;
+    case "scans_interrupted":
+      return `上次未結束的掃描已標為中斷：${event.count} 筆`;
   }
 }
 
