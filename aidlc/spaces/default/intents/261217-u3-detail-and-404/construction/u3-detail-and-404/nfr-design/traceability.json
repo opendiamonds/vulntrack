@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-detail-and-404",
+  "upstream_ids": ["NFR10.4", "NFR10.5", "NFR10.6", "NFR3.2", "NFR4.1", "NFR6.1", "NFR6.2", "NFR4.5", "NFR4.6", "NFR4.7", "NFR4.8", "NFR4.9", "NFR4.10", "NFR3.4", "NFR9.4"],
+  "coverage": [
+    { "id": "NFR10.4", "status": "OK", "target": "performance-design.md：getById 以主鍵查一筆，不查 status_changes" },
+    { "id": "NFR10.5", "status": "OK", "target": "performance-design.md：每次請求 getById、getSource 各一次；會計數的 registry 測試" },
+    { "id": "NFR10.6", "status": "OK", "target": "performance-design.md：parseVulnId 為 null 或萬用路由時不查資料庫" },
+    { "id": "NFR3.2", "status": "OK", "target": "security-design.md 第 8 節：沿用 U1，token 只交給 GitHubClient" },
+    { "id": "NFR4.1", "status": "OK", "target": "security-design.md 第 8 節：沿用 U1 的 Hono JSX 預設跳脫" },
+    { "id": "NFR6.1", "status": "N/A", "target": "只聽 127.0.0.1 由 U1 的啟動程式處理，U3 不改" },
+    { "id": "NFR6.2", "status": "OK", "target": "security-design.md 第 8 節：CSRF 仍為已接受的風險；U3 沒有會改資料的請求" },
+    { "id": "NFR4.5", "status": "OK", "target": "security-design.md 第 4、7 節：JSX 一般插值，不用 raw()；<script> 測試" },
+    { "id": "NFR4.6", "status": "OK", "target": "security-design.md 第 4 節：ExternalLink 只接受 /^https?:\\/\\//i，不去空白；javascript:、前導空白、大寫 HTTP 測試" },
+    { "id": "NFR4.7", "status": "OK", "target": "security-design.md 第 4 節：ExternalLink 帶 target=_blank 與 rel=noopener noreferrer" },
+    { "id": "NFR4.8", "status": "OK", "target": "security-design.md 第 2 節：parseVulnId（1～16 位數正規表示式＋Number.isSafeInteger）" },
+    { "id": "NFR4.9", "status": "OK", "target": "security-design.md 第 5 節：requestPath 只用來算 rootPrefix，不輸出" },
+    { "id": "NFR4.10", "status": "OK", "target": "security-design.md 第 3 節：not_found 回 S6；資料庫錯誤交給 app.onError；路由註冊順序表" },
+    { "id": "NFR3.4", "status": "OK", "target": "security-design.md 第 6 節：兩個路由不讀 deps.settings；回應不含 token 的測試" },
+    { "id": "NFR9.4", "status": "OK", "target": "security-design.md 第 6、7 節：404 不呼叫 logger；假 logger 測試" }
+  ]
+}

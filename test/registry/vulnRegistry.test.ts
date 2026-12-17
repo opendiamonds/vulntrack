@@ -189,3 +189,30 @@ describe("VulnRegistry.isEmpty 與 existsBySourceKey", () => {
     expect(registry.list({ untriaged: false }, 1, today).total).toBe(2);
   });
 });
+
+describe("VulnRegistry.getById（U3：C7、NFR10.4）", () => {
+  it("存在的 id 回該筆漏洞，changes 為空陣列", () => {
+    createOrThrow({ title: "另一筆" });
+    const id = createOrThrow({ title: "要找的這筆", assignee: "陳開發" });
+    const result = registry.getById(id);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        vuln: expect.objectContaining({
+          id,
+          title: "要找的這筆",
+          assignee: "陳開發",
+          priority: "P1",
+          dueDate: "2026-12-13",
+        }),
+        changes: [],
+      },
+    });
+  });
+
+  it("不存在的 id 回 not_found", () => {
+    const id = createOrThrow();
+    expect(registry.getById(id + 1)).toEqual({ ok: false, reason: "not_found" });
+    expect(registry.getById(0)).toEqual({ ok: false, reason: "not_found" });
+  });
+});
