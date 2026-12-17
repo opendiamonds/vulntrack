@@ -1,0 +1,13 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-shared-layout",
+  "version": 1,
+  "writes": [
+    { "path": "src/web/components.tsx" },
+    { "path": "src/web/layout.tsx" },
+    { "path": "src/web/routes/list.tsx" },
+    { "path": "public/style.css" },
+    { "path": "test/web/components.test.ts" },
+    { "path": "test/web/styles.test.ts" }
+  ]
+}

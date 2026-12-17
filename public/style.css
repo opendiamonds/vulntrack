@@ -3,6 +3,8 @@
  * 清爽企業金融風：白底頁首配青綠底線、淺灰頁面底、白卡片、4px 圓角、柔和陰影。
  * 只參考風格，全部手寫；不載入網路字型、外部 CSS 或圖片（CSP，NFR2）。
  * 色碼只寫在 :root（FR1.1）；對比值見 code-generation/code-summary.md（NFR1）。
+ * U2 u2-shared-layout：.visually-hidden、次要與停用按鈕、焦點外框擴及表單元素、
+ * 斷點改為 767px／1024px（R4～R6、NFR1.14、NFR8.5～8.7）。
  */
 
 :root {
@@ -48,6 +50,11 @@
   /* 鍵盤焦點外框：對白底 7.39:1、對淺灰底 6.92:1，與按鈕底色不同。 */
   --color-focus: #005a8c;
 
+  /* 停用按鈕（U2，NFR8.5）：深灰字對灰底 6.20:1；框線對白底 3.03:1。 */
+  --color-disabled-bg: #e3e8eb;
+  --color-disabled-text: #4a555c;
+  --color-disabled-border: #8a969d;
+
   --shadow-card: 0 1px 3px rgb(31 42 48 / 8%), 0 1px 2px rgb(31 42 48 / 4%);
 
   --radius: 4px;
@@ -82,10 +89,29 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+/* 鍵盤焦點外框（U2 R6、NFR8.6）：所有可聚焦元素一致，3px 實線、間距 2px。 */
 a:focus-visible,
-button:focus-visible {
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* 只給螢幕閱讀器的文字（U2 R2.3、R3.1、NFR8.4）：畫面上不顯示，仍會被朗讀。 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* 跳到主要內容（FR2.3）：平常移到畫面外，取得焦點時顯示在左上角。 */
@@ -232,9 +258,39 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.button-primary:hover {
+.button-primary:hover:not(:disabled) {
   border-color: var(--color-action-stronger);
   background: var(--color-action-stronger);
+}
+
+/* 次要按鈕（U2 R4、NFR8.7）：白底、品牌深色框與字；也可用在 <a>。 */
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1.5rem;
+  border: 1px solid var(--color-brand-strong);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-brand-strong);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--color-row-hover);
+}
+
+/* 停用按鈕（U2 R4.4、NFR8.5）：灰底深灰字，hover 不變色。 */
+.button-primary:disabled,
+.button-secondary:disabled {
+  border-color: var(--color-disabled-border);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
 }
 
 .button-primary:focus-visible {
@@ -253,6 +309,11 @@ button:focus-visible {
 
 .notice p {
   margin: 0.25rem 0;
+}
+
+/* 訊息區粗體標題（U2 R2.2）；比 .notice p 更具體，才會套用。 */
+.notice .notice-title {
+  margin: 0 0 0.25rem;
 }
 
 .notice-success {
@@ -415,23 +476,6 @@ button:focus-visible {
   font-size: 1.25rem;
 }
 
-/*
- * 只給螢幕閱讀器的文字（U3：NFR8.3，例如外部連結的「（開新分頁）」）。
- * 以 clip 隱藏，不用 display: none，讀屏軟體仍會讀出。
- */
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* 漏洞詳細頁（U3：FR1.3、AC6.3.1）：回列表連結、頁首、區塊卡片、描述清單。 */
 .detail-back {
   margin: 0 0 1rem;
@@ -495,8 +539,18 @@ button:focus-visible {
   font-weight: 700;
 }
 
-/* 窄螢幕（< 768px）：描述清單改成標籤在上、值在下（U3，interaction-spec.md 響應式規則）。 */
+/* 平板寬度（U2 R5、NFR1.14）：共同版面同桌機；標題與動作可換行。列表欄位規則由 U4 加入。 */
+@media (max-width: 1024px) {
+  .page-heading {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+}
+
+/* 窄螢幕（NFR4；U2 R5 把斷點由 640px 改為 767px）：頁首與標題區改為上下排列，
+   左右留白縮小，按鈕滿版（NFR8.7）。 */
 @media (max-width: 767px) {
+  /* 漏洞詳細頁的描述清單改成標籤在上、值在下（U3）。 */
   .detail-list {
     grid-template-columns: 1fr;
     gap: 0;
@@ -505,10 +559,7 @@ button:focus-visible {
   .detail-list dd {
     margin-bottom: 0.75rem;
   }
-}
 
-/* 窄螢幕（NFR4）：頁首與標題區改為上下排列，左右留白縮小。 */
-@media (max-width: 640px) {
   :root {
     --gutter: 1rem;
   }
@@ -525,6 +576,11 @@ button:focus-visible {
     align-items: flex-start;
   }
 
+  /* 標題區內的表單撐滿寬度，裡面的按鈕才會真的滿版。 */
+  .page-heading form {
+    width: 100%;
+  }
+
   .page-heading h1,
   .site-main h1 {
     font-size: 1.5rem;
@@ -532,5 +588,10 @@ button:focus-visible {
 
   .site-main {
     padding: 1.5rem 0 2rem;
+  }
+
+  .button-primary,
+  .button-secondary {
+    width: 100%;
   }
 }
