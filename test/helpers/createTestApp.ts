@@ -8,6 +8,7 @@ import { createVulnRegistry } from "../../src/registry/vulnRegistry";
 import { createScanWeb, type ScanWeb } from "../../src/securityAgent/web/createScanWebDeps";
 import { seedData } from "../../src/seed/seedData";
 import { createSettings, fixedClock } from "../../src/settings";
+import { createSocReportStore } from "../../src/soc/socReportStore";
 import { sourceCatalog } from "../../src/sources/sourceCatalog";
 import { createSkeletonSync } from "../../src/sync/skeletonSync";
 import { createFakeGitHubClient, type FakeGitHubClient } from "../fakes/fakeGitHubClient";
@@ -24,6 +25,8 @@ export interface TestAppOptions {
   seed?: boolean;
   /** 包裝或替換登錄（例如讓它丟錯）。 */
   wrapRegistry?: (registry: VulnRegistry) => VulnRegistry;
+  /** SOC 通報的上傳時間；預設固定為 testUploadedAt（Issue #18 NFR4）。 */
+  socNow?: () => Date;
   /** 「今天」：同時決定 Clock 與種子資料的基準日；不給時為 testToday（Issue #19 Q2）。 */
   today?: IsoDate;
   /** 掃描的白名單帳號（逗號分隔）；預設 opendiamonds。 */
@@ -31,6 +34,9 @@ export interface TestAppOptions {
   /** 掃描編號產生器；預設 scan-1、scan-2…。 */
   newScanId?: () => string;
 }
+
+/** SOC 通報預設的上傳時間（固定值，讓結果可重現）。 */
+export const testUploadedAt = "2026-12-14T01:00:00.000Z";
 
 export interface TestApp {
   app: Hono;
@@ -75,6 +81,10 @@ export function createTestApp(options: TestAppOptions = {}): TestApp {
     registry,
     sources: sourceCatalog,
     logger,
+    socReports: createSocReportStore({
+      db,
+      now: options.socNow ?? (() => new Date(testUploadedAt)),
+    }),
     scans: scanWeb.deps,
   };
   return { app: createApp(deps), deps, db, client, logger, scanWeb };

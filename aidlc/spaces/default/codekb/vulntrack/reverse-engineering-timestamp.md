@@ -5,44 +5,51 @@
 - Date: 2026-12-17
 - Commit: 68ef836ed98abf508cf2adce9befd64a4ec047d9
 
-本次為 focused scan（Issue #19 漏洞趨勢分析頁），併入判定為 STALE 的既有 store（上一次為 2026-12-16 的 full rescan，commit `82f907411b4e427eee4a90a44aa058ae8c532a2d`）。只更新或擴充與本次分析區域有關的章節，其他章節保留原文。只讀程式碼，未執行測試、建置或程式。
+本次為 full rescan，整批取代先前的 9 份檔案（先前的庫存未涵蓋 `src/securityAgent/` 與 `scripts/`）。分支 `unit/agent-18-soc-inventory`，應用程式碼與上列 commit 相同。只讀程式碼，未執行測試、建置或程式。掃描明細見本工作的 `inception/reverse-engineering/developer-scan.md`。
 
-- 深入分析：`src/web/`、`src/registry/`、`src/contracts/`、`src/dates.ts`、`src/app.ts`、`test/web/`、`test/helpers/`。
-- 只略讀：`src/settings.ts`、`src/sources/sourceCatalog.ts`（只查一兩個符號）；上一次 full rescan 的範圍（`./`）因 store 已 STALE，降級為只略讀。
-- 未開啟：本次範圍以外的資料夾。
+- 深入分析：`src/` 全部、`scripts/`、`test/helpers/`、`test/fakes/`、根目錄設定檔、`README.md`、`vision.md`、`vision-slice2.md`、`CLAUDE.md`。
+- 只略讀：`test/` 各測試檔（檔頭與案例名稱）、`test/fixtures/security-agent/*.json`、`public/style.css`、`docs/`。
+- 未開啟：`node_modules/`、`data/`、`package-lock.json`、`.env`、AI-DLC 自身安裝。
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
-kind: partial
-intent: vuln-trends
-fingerprint: 0ec4eae682e77433ea65dcd24cd0eff6d4051c0a
+kind: full
+intent: soc-inventory
+fingerprint: 268de5e52a2f8789c19227a12ac69bc7e20c2e57
 analyzed:
   paths:
-    - src/web/
-    - src/registry/
-    - src/contracts/
-    - src/dates.ts
-    - src/app.ts
-    - test/web/
-    - test/helpers/
+    - ./
   components:
+    - Server Bootstrap
     - App Assembly
     - Contracts
+    - Database Layer
+    - TriageRules
     - VulnRegistry
-    - Dates
+    - SeedData
+    - SourceCatalog
+    - SkeletonSync
+    - DemoGitHubClient
+    - Settings and Clock
+    - Logger
     - Web Layout
     - List Route
     - Sync Route
+    - Stylesheet
+    - Target URL Validation
+    - Report Parser
+    - Finding Mapping
+    - Scan Importer
+    - Scan Service
+    - Scan Adapters
+    - Code Review Registry
+    - Dev Scripts
     - Test Support
 shallow:
   paths:
-    - ./
-    - src/settings.ts
-    - src/sources/sourceCatalog.ts
+    - test/
     - public/style.css
-    - docs/po-report.md
-    - docs/team-plan.md
-    - docs/team-roles.md
+    - docs/
 ```

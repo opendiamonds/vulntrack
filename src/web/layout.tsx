@@ -14,8 +14,8 @@ export function renderDocument(page: Child) {
   return html`<!DOCTYPE html>${page}`;
 }
 
-/** 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來。 */
-export type NavItem = "list" | "scans" | "trends";
+/** 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來（soc：Issue #18 FR1）。 */
+export type NavItem = "list" | "scans" | "soc" | "systems" | "trends";
 
 export function Layout({
   title,
@@ -60,6 +60,24 @@ export function Layout({
                     aria-current={current === "scans" ? "page" : undefined}
                   >
                     掃描
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={`${prefix}soc`}
+                    aria-current={current === "soc" ? "page" : undefined}
+                    data-testid="nav-soc"
+                  >
+                    SOC 通報
+                  </a>
+                </li>
+                <li>
+                  {/* 261217-systems-summary FR5.1、FR5.2 */}
+                  <a
+                    href={`${prefix}systems`}
+                    aria-current={current === "systems" ? "page" : undefined}
+                  >
+                    受影響系統
                   </a>
                 </li>
                 {/* 漏洞趨勢（Issue #19：FR1.1、FR1.2）。 */}
@@ -120,6 +138,22 @@ export function renderErrorPage(requestPath = "/") {
   return renderDocument(
     <Layout title="發生錯誤" requestPath={requestPath}>
       <h1>發生錯誤，請稍後再試</h1>
+      <p>
+        <a href={rootPrefix(requestPath)}>回到漏洞列表</a>
+      </p>
+    </Layout>,
+  );
+}
+
+/**
+ * 全站 404 頁（Issue #18 FR6.1）：所有未知路徑與不存在的 SOC 通報共用。
+ * 不顯示請求路徑本身；requestPath 只用來算相對網址。
+ */
+export function renderNotFoundPage(requestPath = "/") {
+  return renderDocument(
+    <Layout title="找不到頁面" requestPath={requestPath}>
+      <h1>找不到頁面</h1>
+      <p>這個網址沒有對應的頁面，可能已被移除或網址有誤。</p>
       <p>
         <a href={rootPrefix(requestPath)}>回到漏洞列表</a>
       </p>
