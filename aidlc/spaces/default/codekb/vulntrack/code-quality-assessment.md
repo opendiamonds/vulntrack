@@ -45,4 +45,7 @@
 4. **重導網址非相對**：`buildNoticeUrl` 預設 `path = "/"`（`src/contracts/notices.ts:37`），與頁內一律相對網址的作法不一致；在編輯器轉址網址下按同步，重導可能跳出轉址前綴。
 5. **按鈕停用規格未達成**：`vision.md` §5 要求沒設定 token 時 GitHub 按鈕停用；目前按鈕永遠可按，改以提示訊息處理。
 6. **骨架同步只匯入第一則警示**（`src/sync/skeletonSync.ts:72-81`），`fixed` 固定為 0。
-7. **工作目錄有未提交改動**：現行版面依賴 `unit/ui-style` 分支未提交的修改與新檔（`src/web/paths.ts`、`test/web/layout.test.ts`、`test/web/paths.test.ts`）。
+7. **工作目錄有未提交改動**（2026-12-16 時）：現行版面依賴 `unit/ui-style` 分支未提交的修改與新檔（`src/web/paths.ts`、`test/web/layout.test.ts`、`test/web/paths.test.ts`）。2026-12-17 focused scan：這些檔案已存在於從 `main` 開出的分支中。
+8. **列表參數未使用**：`VulnRegistry.list()` 忽略 `filters`、`page`、`today`（`src/registry/vulnRegistry.ts:109`）；呼叫端目前一律拿到全部列。
+9. **沒有狀態歷史**：`StatusChange` 只有型別、沒有資料表，也沒有關閉日欄位（`src/contracts/domain.ts:78-90`）；依時間點的狀態統計無法做。
+10. **測試的「今天」無法覆寫**：`createTestApp` 固定 `2026-12-14`（`test/helpers/createTestApp.ts:15`、`:38`）；需要其他日期的路由測試必須擴充選項或自行組 deps。

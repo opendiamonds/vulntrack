@@ -51,7 +51,10 @@
 - 每個檔案開頭有繁中說明註解，並標註需求編號（BR／FR／NFR）與 Unit 編號。
 - 工廠函式（`createXxx`）回傳實作介面的物件，不使用 class（`SchemaUpgradeError` 例外）。
 - 列舉以 `as const` 陣列定義，型別由陣列推導；中文名稱另以對照表提供。
-- 後續 Unit 擴充方式：在 `src/web/routes/` 新增 `register(app, deps)` 並在 `src/app.ts` 加一行；新資料表在 `src/db/schema/index.ts` 註冊。
+- 後續 Unit 擴充方式：在 `src/web/routes/` 新增 `register(app, deps)` 並在 `src/app.ts` 加一行（順序與導覽擴充見 `architecture.md`「擴充點」）；新資料表在 `src/db/schema/index.ts` 註冊。
+- 查詢參數驗證：每頁一個 `xxxQuery.ts`，以 zod 物件定義，每個欄位 `.optional().catch(undefined)`，單一欄位不合法只忽略、不回錯誤；`parseXxxQuery()` 把結果轉成頁面用的型別（`src/web/listQuery.ts`）。
+- 頁面元件：路由檔內以小型 JSX 函式元件輸出列（例如 `VulnRow`），空值以常數 `"—"` 顯示，文字一律 `{value}` 跳脫輸出（`src/web/routes/list.tsx`）。
+- 路由測試：每個測試檔以 `setup()` 包 `createTestApp()`，`afterEach` 關閉 `db.$client`，以正規表示式或 `data-testid` 檢查 HTML（`test/web/*.test.ts`）。
 - 識別字英文 camelCase、型別 PascalCase；使用者看得到的文字皆為繁體中文。
 
 元件職責見 `component-inventory.md`；模組相依見 `dependencies.md`。

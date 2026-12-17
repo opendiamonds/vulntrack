@@ -9,7 +9,7 @@
 
 ### App Assembly
 - 位置：`src/app.ts`
-- 職責：`createApp(deps)`；套用安全標頭、500 錯誤頁、註冊路由、提供 `public/` 靜態檔。
+- 職責：`createApp(deps)`；套用安全標頭、500 錯誤頁、註冊路由、提供 `public/` 靜態檔。路由依 `registerList`、`registerSync` 的順序註冊，萬用的 `serveStatic` 在最後（`src/app.ts:49-52`）。
 - 相依：Contracts、Web Layout、List Route、Sync Route。
 
 ### Contracts
@@ -29,8 +29,13 @@
 
 ### VulnRegistry
 - 位置：`src/registry/vulnRegistry.ts`
-- 職責：漏洞資料表唯一讀寫元件；新增時驗證必填、日期、來源與初始狀態，並以 TriageRules 算好優先級與期限；列表排序；來源去重查詢。
-- 相依：Contracts、Database Layer、TriageRules、`src/dates.ts`。
+- 職責：漏洞資料表唯一讀寫元件；新增時驗證必填、日期、來源與初始狀態，並以 TriageRules 算好優先級與期限；列表排序（`list()` 目前不篩選、不分頁，回傳全部列）；來源去重查詢。
+- 相依：Contracts、Database Layer、TriageRules、Dates。
+
+### Dates
+- 位置：`src/dates.ts`
+- 職責：`YYYY-MM-DD` 日曆日運算：`isIsoDate`（含月份天數檢查）、`addDays`（整數天，可為負）、`compareDates`（回 -1／0／1）、`localDateOf`（時間點轉本機日曆日）。內部以 UTC 換算，不受時區與夏令時間影響；沒有星期幾或週起始日的函式。
+- 相依：Contracts（`IsoDate` 型別）。
 
 ### SeedData
 - 位置：`src/seed/seedData.ts`
@@ -64,7 +69,7 @@
 
 ### Web Layout
 - 位置：`src/web/layout.tsx`、`src/web/paths.ts`
-- 職責：共同版面（跳到主要內容、頁首、導覽、主體容器）、訊息區（成功／需要注意／錯誤）、500 錯誤頁、相對網址前綴。
+- 職責：共同版面（跳到主要內容、頁首、導覽、主體容器）、訊息區（成功／需要注意／錯誤）、500 錯誤頁、相對網址前綴。導覽「主要導覽」目前只有「漏洞列表」一項，`NavItem` 型別只有 `"list"`，標示目前頁面用 `aria-current="page"`（`src/web/layout.tsx:18`、`:50-58`）。`rootPrefix` 對 `/`、`/xxx` 回 `./`，每多一層加一個 `../`（`src/web/paths.ts`）。
 - 相依：hono/jsx、hono/html。
 
 ### List Route
@@ -84,5 +89,5 @@
 
 ### Test Support
 - 位置：`test/fakes/`、`test/helpers/`
-- 職責：假 GitHub client（可設定回傳與記錄呼叫）、假 logger、記憶體資料庫、組出固定日期（2026-12-14）測試 app 的 `createTestApp`。
+- 職責：假 GitHub client（可設定回傳與記錄呼叫）、假 logger、記憶體資料庫、組出固定日期（2026-12-14）測試 app 的 `createTestApp`。`createTestApp` 的選項只有 `settings`、`client`、`seed`（預設載入種子）、`wrapRegistry`，「今天」由常數 `testToday` 寫死、不能覆寫（`test/helpers/createTestApp.ts:15-25`）；2026-12-14 是星期一。
 - 相依：App Assembly、Database Layer、VulnRegistry、SeedData、Settings and Clock、SourceCatalog、SkeletonSync。

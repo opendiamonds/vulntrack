@@ -49,6 +49,13 @@ flowchart LR
 - **啟動時建表、不做 migration**：以 Drizzle schema 為唯一來源，只會 CREATE TABLE 或 ADD COLUMN（`src/db/ensureSchema.ts`）。
 - **安全預設**：只監聽 127.0.0.1、嚴格 CSP（禁止 script）、token 不保存於設定物件、log 事件為固定欄位型別（`src/app.ts:22-40`、`src/settings.ts`、`src/contracts/logger.ts`）。
 - **相對網址**：頁內連結由請求路徑算出相對前綴，以支援編輯器的轉址網址（`src/web/paths.ts`）。
+- **CSP 對畫面的限制**（2026-12-17 focused scan）：`script-src 'none'` 加 `style-src 'self'` 表示頁面不能有 JavaScript，也不能用 inline `style` 屬性或 `<style>`；任何視覺化（例如長條）只能用 `public/style.css` 的 class 或 `<meter>`、`<progress>` 這類原生元素（`src/app.ts:22-40`、`src/web/layout.tsx:4-5`）。
+
+### 擴充點（2026-12-17 focused scan）
+
+- **新頁面**：在 `src/web/routes/` 新增檔案並匯出 `register(app: Hono, deps: AppDeps)`，在 `src/app.ts` 的 `registerList`／`registerSync`（`:49-50`）之後加一行呼叫；必須放在 `app.get("*", serveStatic(...))`（`:52`）之前，否則會先被靜態檔處理。
+- **導覽**：`Layout` 的 `current?: NavItem` 標示目前頁面，`NavItem` 目前只有 `"list"`（`src/web/layout.tsx:18`）；新頁要擴充型別並在 `<ul>` 加一個 `<li>`。
+- **讀取資料**：路由只經 `deps.registry` 與 `deps.clock.today()` 取資料與今天；純計算放在不碰資料庫的模組（如 `TriageRules` 的作法），由路由把 `list()` 結果與今天傳入。
 
 ### Improvement Opportunities
 

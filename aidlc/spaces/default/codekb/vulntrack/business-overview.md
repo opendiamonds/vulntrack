@@ -40,4 +40,6 @@ VulnTrack 是一個**只在本機執行**的應用系統漏洞管理網頁（`pa
 
 **規劃中、尚未實作**（README 不可寫成現有功能）：漏洞詳細頁與 404、篩選與分頁、逾期標示、狀態流程與接受風險、新增／編輯表單、總覽頁、真正的 GitHub 串接（Octokit）、AWS Security Agent 審查意見匯入、PR 關閉後回寫「已修復」、一鍵開 GitHub Issue、AWS Security Agent 實驗功能、第二片 AI 修補建議（`vision-slice2.md`）。
 
+**進行中（Issue #19，2026-12-17 focused scan）**：漏洞趨勢分析頁 `/trends`，依發現日分週統計新發現數、各嚴重度、各來源與至今仍未關閉數。現有資料足以依「發現日、嚴重度、來源、目前狀態」計算；但系統沒有關閉日或狀態變更歷史，「仍未關閉」只能依今天的狀態判斷（見 `api-documentation.md`「資料模型」）。
+
 頁面與路由見 `api-documentation.md`；執行方式與環境變數見 `technology-stack.md`。

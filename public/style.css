@@ -401,3 +401,71 @@ button:focus-visible {
     padding: 1.5rem 0 2rem;
   }
 }
+
+/* 漏洞趨勢頁（Issue #19：FR5.2、FR5.4）：段數切換、摘要句、數字欄靠右的表格。 */
+.trends-weeks ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.trends-weeks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.trends-weeks a:hover {
+  color: var(--color-brand-strong);
+}
+
+.trends-weeks a[aria-current="page"] {
+  border-color: var(--color-brand);
+  color: var(--color-brand-strong);
+  font-weight: 700;
+}
+
+.trends-summary {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.trends-table {
+  width: 100%;
+  min-width: 56rem;
+  border-collapse: collapse;
+}
+
+.trends-table th,
+.trends-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.trends-table th {
+  background: var(--color-surface-muted);
+  font-weight: 700;
+}
+
+.trends-table th:first-child,
+.trends-table td:first-child {
+  text-align: left;
+}
+
+.trends-table tbody tr:last-child td {
+  border-bottom: 0;
+}

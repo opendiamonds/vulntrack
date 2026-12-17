@@ -54,6 +54,13 @@ db/ensureSchema.ts → contracts/app, db/schema
 db/open.ts     → contracts/app
 github/demoGitHubClient.ts → contracts/{github,result}
 logger.ts      → contracts/logger
+dates.ts       → contracts/domain（只用 IsoDate 型別）
+test/helpers/createTestApp.ts → app, contracts/{app,registry,settings}, registry/vulnRegistry,
+                 seed/seedData, settings, sources/sourceCatalog, sync/skeletonSync,
+                 test/fakes/{fakeGitHubClient,fakeLogger}, test/helpers/createTestDb
+test/helpers/createTestDb.ts  → contracts/app, db/ensureSchema, db/open
 ```
+
+`src/` 的相對匯入沒有 `.js` 副檔名（例如 `src/app.ts:10-13`），與 `team.md` Code Style「相對匯入帶 `.js`」的寫法不同；新檔宜沿用既有寫法，與周圍程式一致（2026-12-17 focused scan 觀察，未執行型別檢查）。
 
 沒有循環 import。`src/contracts/` 只被依賴、不依賴實作模組。

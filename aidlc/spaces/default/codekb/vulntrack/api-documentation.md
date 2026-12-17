@@ -11,6 +11,8 @@
 | `GET /style.css` | 樣式表 | 200 CSS（`serveStatic`，根目錄 `public/`） | `src/app.ts:52` |
 | 其他路徑 | — | Hono 預設 404（純文字，英文）；`GET /sync` 亦為 404 | — |
 
+`GET /trends`（Issue #19）尚未存在；新增路由的位置與順序見 `architecture.md`「擴充點」。
+
 ### GET / 查詢參數
 
 以 zod 逐欄驗證，單一欄位不合法只忽略該欄位，不回錯誤（`src/web/listQuery.ts`）。
@@ -44,7 +46,7 @@
 | 介面 | 方法 | 說明 |
 |---|---|---|
 | `GitHubClient`（`github.ts`） | `listOpenDependabotAlerts`、`listPullRequestReviewComments`、`getIssueClosure`、`createIssue` | 全部回 `Result<…, GitHubErrorKind>`；錯誤種類 `unauthorized`／`forbidden`／`repo_not_found`／`timeout`／`other` |
-| `VulnRegistry`（`registry.ts`） | `create`、`list`、`isEmpty`、`existsBySourceKey` | 漏洞資料表唯一讀寫入口 |
+| `VulnRegistry`（`registry.ts`） | `create`、`list`、`isEmpty`、`existsBySourceKey` | 漏洞資料表唯一讀寫入口；`list(filters, page, today)` 目前忽略三個參數，回傳全部 `Vulnerability` 與 `total`，依優先級（待分級最後）、期限、id 排序（`src/registry/vulnRegistry.ts:109-122`） |
 | `GitHubSync`（`sync.ts`） | `run(today)` | 回 `SyncSummary { added, fixed, securityAgentAccountUnset }` |
 | `TriageRules`（`triage.ts`） | `computePriority`、`computeDueDate` | 純函式 |
 | `SourceCatalog`（`sources.ts`） | `listSources`、`getSource`、`listManualSources`、`missingTriageFields` | 來源名稱唯一來源 |
@@ -55,3 +57,17 @@
 ## 資料模型
 
 單一資料表 `vulnerabilities`（`src/db/schema/vulnerabilities.ts`）：`id`、`title`、`affected_system`、`severity`（critical／high／medium／low，可空）、`exposure`、`exploit_available`（unknown／yes／no）、`discovered_on`、`assignee`、`source`（manual／dependabot／aws_security_agent）、`source_url`、`source_key`、`status`（new／in_progress／fixed／closed／risk_accepted）、`priority`（P1～P4，可空＝待分級）、`due_date`、`issue_number`、`issue_url`、`created_at`。`(source, source_key)` 唯一索引用於去重；另有 priority、due_date、status、source 索引。`StatusChange` 型別已宣告，資料表尚未建立。
+
+### 統計用欄位（2026-12-17 focused scan）
+
+`Vulnerability`（`src/contracts/domain.ts:52-76`）中可供統計的欄位與顯示對照：
+
+| 欄位 | 型別 | 顯示對照 |
+|---|---|---|
+| `discoveredOn` | `IsoDate`（`YYYY-MM-DD`，新增時保證合法且不晚於今天，`vulnRegistry.ts:59-64`） | 原樣 |
+| `severity` | `critical｜high｜medium｜low｜null` | `severityLabels`（Critical／High／Medium／Low）；列表頁把 null 顯示為「—」 |
+| `source` | `manual｜dependabot｜aws_security_agent` | `SourceCatalog.getSource(code).label`（手動／Dependabot／AWS Security Agent） |
+| `status` | `new｜in_progress｜fixed｜closed｜risk_accepted` | `vulnStatusLabels`（新發現／處理中／已修復／已關閉／接受風險） |
+| `createdAt` | ISO 8601 時間 | 寫入時間，不是發現日 |
+
+沒有關閉日或狀態變更歷史，任何「某時點是否仍未關閉」只能以目前 `status` 推算。日期運算可用 `src/dates.ts` 的 `isIsoDate`、`addDays`、`compareDates`（UTC 日曆日），沒有取星期幾或週起始日的函式。

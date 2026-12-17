@@ -11,6 +11,7 @@ import type { AppDeps } from "./contracts/app";
 import { renderErrorPage } from "./web/layout";
 import { register as registerList } from "./web/routes/list";
 import { register as registerSync } from "./web/routes/sync";
+import { register as registerTrends } from "./web/routes/trends";
 
 const publicDir = fileURLToPath(new URL("../public", import.meta.url));
 
@@ -48,6 +49,7 @@ export function createApp(deps: AppDeps): Hono {
 
   registerList(app, deps);
   registerSync(app, deps);
+  registerTrends(app, deps);
 
   app.get("*", serveStatic({ root: publicDir }));
 
