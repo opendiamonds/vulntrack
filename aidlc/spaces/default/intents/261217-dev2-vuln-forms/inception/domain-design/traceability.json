@@ -1,0 +1,9 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": ["US6.1", "US6.2", "US2.3"],
+  "coverage": [
+    { "id": "US6.1", "status": "OK", "target": "WebUI, VulnRegistry, SourceCatalog, TriageRules" },
+    { "id": "US6.2", "status": "OK", "target": "WebUI, VulnRegistry, StatusWorkflow, TriageRules" },
+    { "id": "US2.3", "status": "OK", "target": "WebUI, VulnRegistry, StatusWorkflow, TriageRules" }
+  ]
+}

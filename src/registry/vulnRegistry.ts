@@ -2,6 +2,8 @@
  * VulnRegistry（C7）：唯一讀寫漏洞資料表的元件（ADR-002、BR3.5）。
  * 只用 Drizzle 查詢產生器，值一律以參數傳入。
  * getById（U3：FR1.3、AC6.3.1、AC6.3.2、NFR10.4）以主鍵查一筆。
+ * update（261217-dev2-vuln-forms，Issue #12：US6.2 AC6.2.1、AC6.2.2、AC6.2.8、AC6.2.9，
+ * US2.3 AC2.3.1～AC2.3.3、AC2.3.5；FR6.1、FR6.2、契約 C7 的 8 個步驟）。
  */
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { AppDatabase } from "../contracts/app";
@@ -9,16 +11,19 @@ import type { IsoDate, Vulnerability, VulnStatus } from "../contracts/domain";
 import type {
   CreateOrigin,
   CreateVulnerabilityReason,
+  EditVulnInput,
   ListFilters,
   NewVulnerabilityInput,
+  UpdateVulnerabilityReason,
   VulnDetail,
   VulnList,
   VulnRegistry,
 } from "../contracts/registry";
-import { fail, ok, type Result } from "../contracts/result";
+import { fail, failAll, ok, type Result } from "../contracts/result";
 import type { SourceCatalog } from "../contracts/sources";
 import { compareDates, isIsoDate } from "../dates";
 import { vulnerabilities } from "../db/schema/index";
+import { checkEdit } from "../status/statusWorkflow";
 import { computeDueDate, computePriority } from "../triage/triageRules";
 
 export interface VulnRegistryOptions {
@@ -36,6 +41,26 @@ function initialStatusFor(
   if (requested === undefined || requested === "new") return "new";
   if (requested === "in_progress" && origin === "seed") return "in_progress";
   return undefined;
+}
+
+/** C7 步驟 3：欄位原因，依表單由上到下（嚴重度 → 發現日期），不提前回傳。 */
+function collectEditFieldReasons(
+  current: Vulnerability,
+  input: EditVulnInput,
+  today: IsoDate,
+): { reasons: UpdateVulnerabilityReason[]; fields: Record<string, UpdateVulnerabilityReason> } {
+  const reasons: UpdateVulnerabilityReason[] = [];
+  const fields: Record<string, UpdateVulnerabilityReason> = {};
+  // FS4、FR3.3：原本有嚴重度就不能清空；原本空白可維持空白。
+  if (current.severity !== null && input.severity === null) {
+    reasons.push("required");
+    fields.severity = "required";
+  }
+  if (compareDates(input.discoveredOn, today) > 0) {
+    reasons.push("discovered_after_today");
+    fields.discoveredOn = "discovered_after_today";
+  }
+  return { reasons, fields };
 }
 
 export function createVulnRegistry({
@@ -150,5 +175,85 @@ export function createVulnRegistry({
       // U6 建立 status_changes 表後改成讀表（由新到舊）；U3 一律回空陣列。
       return ok({ vuln, changes: [] });
     },
+
+    update(
+      id: number,
+      input: EditVulnInput,
+      today: IsoDate,
+    ): Result<Vulnerability, UpdateVulnerabilityReason> {
+      // 步驟 1、2：找不到；已關閉是最後防線（路由已先擋，NFR1.6）。
+      const current = db.select().from(vulnerabilities).where(eq(vulnerabilities.id, id)).get();
+      if (current === undefined) return fail("not_found");
+      if (current.status === "closed") return fail("closed_locked");
+
+      // 步驟 3
+      const fieldReasons = collectEditFieldReasons(current, input, today);
+
+      // 步驟 4：優先級不受發現日期影響；沒有欄位原因時才算期限（以發現日起算）。
+      const priority = computePriority({
+        severity: input.severity,
+        exposure: input.exposure,
+        exploitAvailable: input.exploitAvailable,
+      });
+
+      // 步驟 5：previous 值取自目前的漏洞（ADR-003）。
+      const editCheck = checkEdit({
+        current: current.status,
+        priorityAfterEdit: priority,
+        exposure: input.exposure,
+        exploitAvailable: input.exploitAvailable,
+        previousExposure: current.exposure,
+        previousExploitAvailable: current.exploitAvailable,
+      });
+
+      // 步驟 6：欄位原因在前、checkEdit 原因在後，全部列出，不寫入（FS8、AC6.2.8）。
+      const reasons: UpdateVulnerabilityReason[] = [...fieldReasons.reasons];
+      const fields: Record<string, UpdateVulnerabilityReason> = { ...fieldReasons.fields };
+      if (!editCheck.ok) {
+        reasons.push(...(editCheck.reasons ?? [editCheck.reason]));
+        Object.assign(fields, editCheck.fields);
+      }
+      const [first, ...rest] = reasons;
+      if (first !== undefined) {
+        return Object.keys(fields).length === 0
+          ? failAll([first, ...rest])
+          : failAll([first, ...rest], fields);
+      }
+
+      // 發現日期已由路由的 zod 驗證；這裡仍失敗是程式錯誤（C7 步驟 4）。
+      const dueDateResult = computeDueDate({ discoveredOn: input.discoveredOn, priority });
+      if (!dueDateResult.ok) {
+        throw new RangeError("編輯漏洞時發現日期不合法");
+      }
+
+      // 步驟 7：只更新 7 個可編輯欄位與 priority、dueDate（NFR1.6、AC6.2.9）。
+      const [row] = db
+        .update(vulnerabilities)
+        .set({
+          title: input.title.trim(),
+          affectedSystem: input.affectedSystem.trim(),
+          severity: input.severity,
+          exposure: input.exposure,
+          exploitAvailable: input.exploitAvailable,
+          discoveredOn: input.discoveredOn,
+          assignee: normalizeAssignee(input.assignee),
+          priority,
+          dueDate: dueDateResult.value,
+        })
+        .where(eq(vulnerabilities.id, id))
+        .returning()
+        .all();
+      // 步驟 8
+      if (row === undefined) {
+        throw new Error("更新漏洞後沒有取回資料");
+      }
+      return ok(row);
+    },
   };
+}
+
+/** 處理人去除前後空白；空白存成 null（FS2）。 */
+function normalizeAssignee(assignee: string | null): string | null {
+  const trimmed = assignee?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
 }

@@ -38,5 +38,13 @@
     "scope": "express",
     "status": "complete",
     "request": "8b39a1cc"
+  },
+  {
+    "uuid": "01a28297-e5eb-7254-a801-3d2765d4aab5",
+    "slug": "dev2-vuln-forms",
+    "dirName": "261217-dev2-vuln-forms",
+    "scope": "workshop",
+    "status": "in-flight",
+    "request": "4bd77351"
   }
 ]

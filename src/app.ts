@@ -14,6 +14,7 @@ import { renderErrorPage } from "./web/layout";
 import { register as registerDetail } from "./web/routes/detail";
 import { register as registerList } from "./web/routes/list";
 import { register as registerSync } from "./web/routes/sync";
+import { registerEdit, registerNew } from "./web/routes/vulnForm";
 import { register as registerVulnNotFound } from "./web/routes/vulnNotFound";
 
 const publicDir = fileURLToPath(new URL("../public", import.meta.url));
@@ -53,7 +54,11 @@ export function createApp(deps: AppDeps): Hono {
   registerList(app, deps);
   registerSync(app, deps);
   registerScans(app, deps);
+  // U7（Issue #12，C15）：`/vulns/new` 必須在詳細頁 `/vulns/:id` 之前，否則會被當成編號 "new"。
+  registerNew(app, deps);
   registerDetail(app, deps);
+  // U7（Issue #12，C15）：`/vulns/:id/edit`、`POST /vulns/:id` 在詳細頁之後、萬用 404 之前。
+  registerEdit(app, deps);
 
   // 路由順序（U3：NFR1.12、security-design.md 第 3 節）：萬用 404 路由也會接走 /vulns/:id 本身。
   // U6／U7／U13 的 `/vulns/:id` 路由註冊在這一行之前；U7 的 `/vulns/new` 註冊在 `registerDetail` 之前。

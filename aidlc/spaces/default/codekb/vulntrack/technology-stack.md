@@ -1,59 +1,64 @@
-# 技術棧（Technology Stack）
+# Technology Stack — VulnTrack
 
 ## 語言與執行環境
 
 | 項目 | 版本／設定 | 來源 |
 |---|---|---|
-| TypeScript | ^6.0.3，`strict`、`noUncheckedIndexedAccess`、`noEmit`、JSX 由 `hono/jsx` 提供 | `package.json`、`tsconfig.json` |
-| Node.js | 24（LTS） | `.nvmrc` |
-| 套件管理 | npm（`package.json`＋`package-lock.json`），ES modules | `package.json` |
-| 執行 TypeScript | `tsx` 直接執行，不先編譯 | `package.json` scripts |
+| Node.js | 24 LTS | `.nvmrc` |
+| TypeScript | ^6.0.3；`strict`、`noUncheckedIndexedAccess`、`noImplicitOverride`、`noFallthroughCasesInSwitch`；`target`／`lib` ES2023；`module` ESNext、`moduleResolution` Bundler；`jsx: react-jsx` + `jsxImportSource: hono/jsx`；`noEmit` | `tsconfig.json` |
+| 模組格式 | ESM（`"type": "module"`） | `package.json` |
+| 執行方式 | `tsx` 直接執行（無建置產物） | `npm run dev` |
+| 套件管理 | npm（只用 npm；提交 `package-lock.json`） | `package.json`、`project.md` |
 
-## 框架與函式庫
+## 執行期相依
 
-執行期與開發套件的完整版本表見 `dependencies.md`。主要選擇：
+| 套件 | 版本 | 用途 |
+|---|---|---|
+| hono | ^5.0.3 | 路由、JSX SSR、`secureHeaders`、`bodyLimit`、`html`、`routePath` |
+| @hono/node-server | ^2.1.12 | Node HTTP 伺服器、`serveStatic` |
+| drizzle-orm | ^0.45.4 | SQLite schema 與查詢產生器 |
+| better-sqlite3 | ^13.2.0 | 同步 SQLite 驅動（原生模組） |
+| zod | ^4.6.7 | 查詢參數與報告驗證 |
 
-- Web：Hono＋`@hono/node-server`，Hono JSX 伺服器端渲染。
-- 資料：Drizzle ORM＋better-sqlite3，SQLite 檔案 `data/app.db`。
-- 驗證：zod。
-- 前端：無框架、無前端 JavaScript、無前端 build；單一手寫 `public/style.css`。
-- 測試：Vitest；HTTP 以 Hono `app.request()` 測試。
-- 品質：ESLint（typescript-eslint）、Prettier。
-- GitHub：目前只有示範 client；規格指定的 `@octokit/rest` 尚未安裝。
+## 開發相依
 
-## 安裝與執行
+| 套件 | 版本 | 用途 |
+|---|---|---|
+| vitest | ^5.1.2 | 測試（node 環境） |
+| tsx | ^4.23.16 | 直接執行 TS |
+| typescript | ^6.0.3 | 型別檢查 |
+| eslint | ^10.17.0 | lint |
+| @eslint/js | ^10.0.1 | 建議規則 |
+| typescript-eslint | ^8.75.0 | TS lint |
+| eslint-config-prettier | ^10.2.0 | 關閉與 Prettier 衝突的規則 |
+| prettier | ^3.10.3 | 格式化（`printWidth: 100`） |
+| globals | ^17.15.0 | Node 全域 |
+| @types/node | ^26.6.12 | 型別 |
+| @types/better-sqlite3 | ^9.6.0 | 型別 |
 
-```bash
-npm install
-cp .env.example .env    # 選擇性
-npm run dev             # 開 http://127.0.0.1:3000
-```
+## 尚未加入但已規定的技術
 
-- 主機與埠固定為 `127.0.0.1:3000`，不能用環境變數修改；埠被占用時印「127.0.0.1:3000 已被其他程式使用，請先關閉它」並結束（`src/server.ts:20-22`、`:112-120`）。
-- 第一次啟動自動建立 `data/` 與資料表，並載入 10 筆種子資料；終端機印「種子資料已載入：10 筆」「VulnTrack 已啟動：http://127.0.0.1:3000」（`src/logger.ts`）。
-- 重設資料：停止伺服器、刪除 `data/app.db*` 後重新啟動。
-- Ctrl+C 會關閉伺服器與資料庫連線。
+- `@octokit/rest`：`project.md` 的固定技術棧之一；U9 前以 `src/github/demoGitHubClient.ts` 代替，尚未安裝。
 
-## 環境變數（`.env`）
+## 前端
 
-`.env` 由 Node 內建 `process.loadEnvFile` 讀取，不存在時視為全部未設定；`.env` 已列入 `.gitignore`，範本是 `.env.example`。
+- 伺服器端渲染 HTML，沒有前端框架、沒有前端 build、沒有 JavaScript（CSP `script-src 'none'`）。
+- 手寫 `public/style.css`；不用 inline style 或 `<style>`。
+- `<html lang="zh-Hant">`；所有畫面文字為繁體中文。
 
-| 變數 | 格式 | 範本值 | 用途 |
-|---|---|---|---|
-| `GITHUB_TOKEN` | GitHub fine-grained personal access token（只授權示範 repo 的 Issues 讀寫、Pull requests 唯讀、Dependabot alerts 唯讀） | `dummy-token-for-skeleton` | 判斷 GitHub 是否已設定；正式 client 完成後用於呼叫 GitHub |
-| `GITHUB_REPO` | `owner/repo` | `your-account/juice-shop` | 目標 repo；示範警示網址也用它組成 |
+## 資料儲存
 
-兩者都要有非空值才算已設定（`src/settings.ts:25-29`）。骨架階段不論 token 為何都用不連網的示範 client，所以複製範本後即可示範同步；沒有 `.env` 時按同步會顯示「尚未設定 GitHub token 或 repo」。
+- SQLite 檔案 `data/app.db`（WAL）；測試用 `:memory:`。
+- schema 由 Drizzle 定義，`ensureSchema` 啟動時自動建表／補欄位，沒有遷移檔或 drizzle-kit。
 
-## 測試與品質指令
+## 外部工具（實驗功能，預設停用）
 
-| 指令 | 內容 |
-|---|---|
-| `npm test` | `vitest run` |
-| `npm run test:watch` | `vitest` |
-| `npm run typecheck` | `tsc --noEmit`（等同 `npx tsc --noEmit`） |
-| `npm run lint`／`npm run lint:fix` | `eslint .`／`eslint . --fix` |
-| `npm run format`／`npm run format:check` | `prettier --write .`／`prettier --check .` |
-| `npm run check` | 依序 typecheck → lint → format:check → test |
+- git（淺層 clone）、Claude Code CLI（`claude -p`）+ `aws-agents-for-devsecops` plugin + AWS 認證；由 `.env` 的 `SECURITY_AGENT_*` 設定。
 
-開 PR 前要求 `npm test`、`npx tsc --noEmit`、Prettier、ESLint 全部通過（`CLAUDE.md`）。本專案沒有 CI。
+## 禁止使用（`project.md`）
+
+Express、NestJS、Next.js、Prisma、TypeORM、LangChain 等 agent 框架、金流／寄信 SDK、JWT／OAuth 套件、Docker、雲端部署、CI/CD、yarn、pnpm、React、Vue、Vite、webpack。
+
+## 工具指令（`package.json` scripts）
+
+`dev`、`test`（`vitest run`）、`test:watch`、`typecheck`（`tsc --noEmit`）、`lint`、`lint:fix`、`format`、`format:check`、`check`（typecheck → lint → format:check → test）。

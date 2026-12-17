@@ -14,8 +14,11 @@ export function renderDocument(page: Child) {
   return html`<!DOCTYPE html>${page}`;
 }
 
-/** 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來。 */
-export type NavItem = "list" | "scans";
+/**
+ * 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來。
+ * "new"（新增漏洞）由 261217-dev2-vuln-forms（Issue #12：AC6.1.9、FR5.1）新增。
+ */
+export type NavItem = "list" | "scans" | "new";
 
 export function Layout({
   title,
@@ -60,6 +63,15 @@ export function Layout({
                     aria-current={current === "scans" ? "page" : undefined}
                   >
                     掃描
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={`${prefix}vulns/new`}
+                    aria-current={current === "new" ? "page" : undefined}
+                    data-testid="nav-new-vuln"
+                  >
+                    新增漏洞
                   </a>
                 </li>
               </ul>

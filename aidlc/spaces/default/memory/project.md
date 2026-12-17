@@ -109,3 +109,4 @@
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - AWS Security Agent 是用來測試各應用系統漏洞的工具，它找到的漏洞是 VulnTrack 要管理的來源之一；它不是本專案 PR 的合併關卡，本專案的 PR 合併不必等它審查。 (learned 2026-12-14) <!-- cid:261214-vulntrack-build:practices-discovery:d8e80db95564b0d10479786988317afccb911bffbb8007933dd3d8ac55164080 -->
+- 成員在自己的工作（intent）中跑團隊做法確認時，不更動共用的 `team.md`；該次的決定只記在那份工作的紀錄（`evidence.md`），與現行 `team.md` 不一致之處留待向團隊／PO 提出。 (learned 2026-12-17) <!-- cid:261217-dev2-vuln-forms:practices-discovery:06e75698a97c07b593744d4538792ea8b1bf168f874aecddfb4fce6966813e77 -->

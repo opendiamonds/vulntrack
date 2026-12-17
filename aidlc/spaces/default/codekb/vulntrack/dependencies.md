@@ -1,59 +1,69 @@
-# 相依關係（Dependencies）
+# Dependencies — VulnTrack
 
-## 外部相依（`package.json`）
+外部套件與版本見 `technology-stack.md`；這裡記錄誰用了什麼，以及內部模組之間的相依。
 
-版本為 `package.json` 宣告的範圍；鎖定檔未開啟核對。
+## 外部套件的使用位置
 
-### 執行期
+| 套件 | 使用的檔案 |
+|---|---|
+| hono | `src/app.ts`、`src/web/**`、`src/securityAgent/web/routes.tsx` |
+| @hono/node-server | `src/server.ts`（`serve`）、`src/app.ts`（`serveStatic`） |
+| drizzle-orm | `src/db/**`、`src/registry/vulnRegistry.ts`、`src/securityAgent/drizzle/**`、`src/contracts/app.ts`（型別） |
+| better-sqlite3 | `src/db/open.ts`、`src/contracts/app.ts`（型別） |
+| zod | `src/web/listQuery.ts`、`src/securityAgent/report.ts` |
+| Node 內建 | `node:url`（app）、`node:fs`／`node:path`（db/open）、`node:crypto`（scanService）、`node:child_process`／`node:fs/promises`（adapters） |
 
-| 套件 | 版本 | 用途 | 使用處 |
-|---|---|---|---|
-| `hono` | ^5.0.3 | Web 框架、JSX、`secureHeaders`、`routePath`、`html` | `src/app.ts`、`src/web/` |
-| `@hono/node-server` | ^2.1.12 | Node HTTP 伺服器、`serveStatic` | `src/server.ts`、`src/app.ts` |
-| `drizzle-orm` | ^0.45.4 | ORM／查詢產生器、schema 定義 | `src/db/`、`src/registry/` |
-| `better-sqlite3` | ^13.2.0 | SQLite 驅動 | `src/db/open.ts` |
-| `zod` | ^4.6.7 | 查詢參數驗證 | `src/web/listQuery.ts` |
+## 外部系統
 
-### 開發
-
-| 套件 | 版本 | 用途 |
+| 系統 | 介面 | 目前狀態 |
 |---|---|---|
-| `typescript` | ^6.0.3 | 型別檢查 |
-| `tsx` | ^4.23.16 | 直接執行 TypeScript |
-| `vitest` | ^5.1.2 | 測試 |
-| `eslint` | ^10.17.0 | lint |
-| `@eslint/js` | ^10.0.1 | ESLint recommended 規則 |
-| `typescript-eslint` | ^8.75.0 | TypeScript lint 規則 |
-| `eslint-config-prettier` | ^10.2.0 | 關閉與 Prettier 衝突的規則 |
-| `globals` | ^17.15.0 | Node 全域變數宣告 |
-| `prettier` | ^3.10.3 | 格式化 |
-| `@types/node` | ^26.6.12 | Node 型別 |
-| `@types/better-sqlite3` | ^9.6.0 | better-sqlite3 型別 |
+| GitHub API | `GitHubClient`（C4） | 只有示範 client（不連網）與測試假 client |
+| git | `RepoCloner` → `GitCloner` | 網頁停用，只在 `scripts/scan-once.ts` 使用 |
+| Claude Code + AWS Security Agent plugin | `ScanRunner` → `ClaudeCodeRunner` | 同上 |
+| 檔案系統 | `ScanWorkspace` → `FsScanWorkspace`（`data/scans/`）、`data/app.db` | 使用中 |
 
-### 外部服務
-
-- GitHub REST API：介面已定義（`src/contracts/github.ts`），但目前沒有實作會呼叫它；示範 client 不連網。
-- 沒有其他網路服務、雲端服務或網路字型。
-
-## 內部模組相依
+## 內部模組相依（adjacency list）
 
 ```
-server.ts      → app, db/open, db/ensureSchema, github/demoGitHubClient, logger,
-                 registry/vulnRegistry, seed/seedData, settings, sources/sourceCatalog, sync/skeletonSync
-app.ts         → contracts/app, web/layout, web/routes/list, web/routes/sync
-web/routes/list.tsx → contracts/{app,domain,notices,sources}, web/layout, web/listQuery, web/paths
-web/routes/sync.ts  → contracts/{app,notices,result,sync}
-web/layout.tsx → web/paths
-web/listQuery.ts → contracts/notices
-sync/skeletonSync.ts → contracts/{domain,github,logger,registry,result,settings,sync}, dates
-registry/vulnRegistry.ts → contracts/{app,domain,registry,result,sources}, dates, db/schema, triage/triageRules
-seed/seedData.ts → contracts/{domain,registry}, dates
-triage/triageRules.ts → contracts/{domain,triage}, dates
-settings.ts    → contracts/{settings,result}, config, dates
-db/ensureSchema.ts → contracts/app, db/schema
-db/open.ts     → contracts/app
-github/demoGitHubClient.ts → contracts/{github,result}
-logger.ts      → contracts/logger
+server.ts            -> app, contracts/app, db/ensureSchema, db/open, github/demoGitHubClient, logger,
+                        registry/vulnRegistry, securityAgent/web/createScanWebDeps, seed/seedData,
+                        settings, sources/sourceCatalog, sync/skeletonSync
+app.ts               -> contracts/app, securityAgent/web/routes, web/layout, web/routes/{detail,list,sync,vulnNotFound}
+settings.ts          -> contracts/{settings,result}, config, dates
+logger.ts            -> contracts/logger
+dates.ts             -> contracts/domain
+contracts/app        -> contracts/{github,logger,registry,settings,sources,sync}, securityAgent/web/deps (型別)
+contracts/registry   -> contracts/{domain,result}
+contracts/statusWorkflow -> contracts/{domain,result,triage}
+db/schema/index      -> db/schema/vulnerabilities, securityAgent/drizzle/schema
+db/schema/vulnerabilities -> contracts/domain
+db/ensureSchema      -> contracts/app, db/schema/index
+registry/vulnRegistry -> contracts/*, dates, db/schema/index, triage/triageRules
+triage/triageRules   -> contracts/{domain,result,triage}, dates
+triage/triageMessages -> contracts/{result,triage}
+status/statusWorkflow -> contracts/{domain,result,statusWorkflow}, triage/triageRules
+seed/seedData        -> contracts/{domain,registry}, dates
+sync/skeletonSync    -> contracts/{domain,github,logger,registry,result,settings,sync}, dates
+web/layout           -> web/paths
+web/notFoundPage     -> web/layout, web/paths
+web/listQuery        -> contracts/notices
+web/routes/list      -> contracts/{app,domain,notices,sources}, triage/{triageMessages,triageRules}, web/{layout,listQuery,paths}
+web/routes/detail    -> contracts/{app,domain,sources}, triage/triageRules, web/{externalLink,layout,notFoundPage,paths,vulnId}
+web/routes/sync      -> contracts/{app,notices,result,sync}
+web/routes/vulnNotFound -> web/notFoundPage
+securityAgent/types  -> securityAgent/{mapping,targetUrl} (型別)
+securityAgent/importer -> securityAgent/{mapping,targetUrl,types}
+securityAgent/scanService -> securityAgent/{codeReviewRegistry,importer,mapping,ports,report,targetUrl,types}
+securityAgent/adapters -> securityAgent/{codeReviewRegistry,ports,report,targetUrl}
+securityAgent/drizzle/schema -> db/schema/vulnerabilities, securityAgent/types
+securityAgent/drizzle/scanStore -> contracts/{app,settings,domain,registry}, dates, securityAgent/{importer,mapping}, drizzle/schema
+securityAgent/web/createScanWebDeps -> contracts/*, securityAgent/{adapters,codeReviewRegistry,drizzle/scanStore,scanService,targetUrl}
+securityAgent/web/routes -> contracts/{app,domain}, web/{layout,paths}, securityAgent/{drizzle/scanStore,importer,report,scanService,types}
+scripts/scan-once    -> securityAgent/{adapters,codeReviewRegistry,importer,scanService,targetUrl}
 ```
 
-沒有循環 import。`src/contracts/` 只被依賴、不依賴實作模組。
+## 觀察
+
+- 未發現循環匯入。`contracts/app.ts` 反向參照 `securityAgent/web/deps.ts` 的型別，`db/schema/index.ts` 參照掃描表，這兩處是主線對掃描模組僅有的相依（另加組裝處 `server.ts`、`app.ts`）。
+- `VulnRegistry` 的使用者：List Route、Detail Route、SkeletonSync、SeedData、Scan Store、`listSystems`。修改其介面會影響這些位置與 `test/registry/`、`test/helpers/createTestApp.ts`（`wrapRegistry`）。
+- 表單工作預計新增的相依：表單路由 → `contracts/{app,domain,registry,sources}`、`web/{layout,paths,vulnId,notFoundPage}`、zod；若加更新操作，`registry/vulnRegistry` → `triage/triageRules`（重算）與可能的 `status/statusWorkflow`（`checkEdit`）。
