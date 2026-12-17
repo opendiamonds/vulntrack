@@ -610,6 +610,150 @@ summary:focus-visible {
   color: var(--color-muted);
 }
 
+/* 漏洞分析代理聊天畫面（261217-agent-chat FR1、FR6）：使用者泡泡靠右、代理泡泡靠左，
+   最新的在最下方；輸入列固定在畫面底部。文字保留換行；Markdown 元素由 agent-chat.js 產生。 */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.chat-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 12rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+}
+
+.chat-empty {
+  color: var(--color-muted);
+}
+
+.chat-empty p,
+.chat-empty ul {
+  margin: 0 0 0.5rem;
+}
+
+.chat-bubble {
+  max-width: min(42rem, 85%);
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble-user {
+  align-self: flex-end;
+  border: 1px solid var(--color-brand);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.chat-bubble-agent {
+  align-self: flex-start;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.chat-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.chat-meta {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.85em;
+  text-align: right;
+}
+
+.chat-running {
+  color: var(--color-muted);
+}
+
+.chat-failure {
+  color: var(--color-error-text);
+}
+
+/* agent-chat.js 產生的 Markdown 元素（FR6.2）。 */
+.chat-markdown > :first-child {
+  margin-top: 0;
+}
+
+.chat-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-markdown p {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+}
+
+.chat-markdown h3,
+.chat-markdown h4,
+.chat-markdown h5 {
+  margin: 0.75rem 0 0.5rem;
+}
+
+.chat-markdown ul,
+.chat-markdown ol {
+  margin: 0 0 0.5rem;
+  padding-left: 1.5rem;
+}
+
+.chat-markdown table {
+  margin: 0 0 0.5rem;
+  border-collapse: collapse;
+}
+
+.chat-markdown th,
+.chat-markdown td {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.chat-markdown code {
+  padding: 0 0.25rem;
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
+}
+
+.chat-form {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  padding: 0.75rem 0;
+  background: var(--color-bg);
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  resize: vertical;
+}
+
+.chat-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* 平板寬度（U2 R5、NFR1.14）：共同版面同桌機；標題與動作可換行。列表欄位規則由 U4 加入。 */
 @media (max-width: 1024px) {
   .page-heading {
@@ -664,6 +808,16 @@ summary:focus-visible {
   .button-primary,
   .button-secondary {
     width: 100%;
+  }
+
+  /* 聊天畫面（261217-agent-chat FR1）：泡泡可用滿寬，輸入列改為上下排列。 */
+  .chat-bubble {
+    max-width: 100%;
+  }
+
+  .chat-form {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

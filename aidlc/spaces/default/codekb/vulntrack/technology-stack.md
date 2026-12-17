@@ -1,6 +1,6 @@
 # 技術棧（Technology Stack）
 
-版本為 `package.json` 宣告的範圍（未開 `package-lock.json`）；本次 focused scan 未重讀設定檔，以下沿用前一次掃描。套件用途與依賴方向見 `dependencies.md`。
+版本為 `package.json` 宣告的範圍（未開 `package-lock.json`）；設定檔本次只略讀（commit `f5bda7c`），版本沿用前一次掃描。套件用途與依賴方向見 `dependencies.md`。
 
 ## 語言與執行環境
 
@@ -36,11 +36,12 @@
 
 ## 外部執行檔（只在實驗功能使用）
 
-`git`、Claude Code CLI（`claude`）、`aws-agents-for-devsecops` plugin、AWS 認證；經 `execFile` 呼叫（`src/securityAgent/adapters.ts`），測試一律用假的實作。Issue #20 的分析代理同樣會用本機 `claude`（不需要 plugin 與 AWS），也只能以假 runner 測試。
+`git`、Claude Code CLI（`claude`）、`aws-agents-for-devsecops` plugin、AWS 認證；經 `execFile` 呼叫（`src/securityAgent/adapters.ts`），測試一律用假的實作。分析代理（`src/analysisAgent/claudeCodeRunner.ts`）也用本機 `claude`（不需要 plugin 與 AWS，執行檔名稱可設定），測試以假 `exec`／假 runner。
 
 ## 固定與禁止（project.md）
 
 - 固定：Hono + Hono JSX + 手寫 `public/style.css`、tsx、Drizzle + better-sqlite3、zod、`@octokit/rest`、Vitest。
 - 禁止：Express、NestJS、Next.js、Prisma、TypeORM、字串拼接 SQL、`any`、LangChain 等 agent 框架、JWT／OAuth、Docker、yarn／pnpm、React／Vue、Vite／webpack。Issue #20 指定直接呼叫 `claude` 子程序，因此不需要也不能引入 agent 框架。
 - 注意：`@octokit/rest` 目前尚未安裝（U9 未做），GitHub 以示範 client 代替。
-- 沒有前端 JavaScript、前端 build 或 CSS 預處理器。
+- 沒有前端 JavaScript、前端 build 或 CSS 預處理器（commit `f5bda7c` 時 `public/` 只有 `style.css`）。Issue #49 要加的 `public/agent-chat.js` 只能是手寫、不經 build 的瀏覽器 JS（不可引入 React／Vue、Vite／webpack）。
+- 測試環境只有 Node（Vitest `environment: node`），`package.json` 沒有 jsdom／happy-dom 之類的 DOM 套件。

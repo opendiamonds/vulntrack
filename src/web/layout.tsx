@@ -6,6 +6,8 @@
  * 指向本站的網址一律是由 requestPath 算出的相對網址，轉址網址下也能載入（FR9.1）。
  * U2 u2-shared-layout：導覽改用 SiteNav（R1、NFR4.13、NFR8.9）；NoticeArea 加可選標題與
  * 螢幕閱讀器前綴（R2、NFR4.11、NFR8.4、NFR8.8）；只依參數渲染（NFR10.7）。
+ * 261217-agent-chat（Issue #49 FR10.2）：可選的 scripts 只給「漏洞分析代理」頁載入外部 JS；
+ * 沒傳時輸出不變，其他頁面仍不含 <script。
  */
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
@@ -23,12 +25,15 @@ export function Layout({
   title,
   requestPath,
   current,
+  scripts,
   children,
 }: {
   title: string;
   /** 目前請求的路徑（`c.req.path`），用來算出相對網址前綴（FR9.1）。 */
   requestPath: string;
   current?: NavItem;
+  /** 外部 JS 的相對網址，在 </body> 前以 defer 載入（agent-chat FR10.2）；不支援 inline script。 */
+  scripts?: readonly string[];
   children?: Child;
 }) {
   const prefix = rootPrefix(requestPath);
@@ -55,6 +60,9 @@ export function Layout({
         <main id="main" class="site-main">
           <div class="container">{children}</div>
         </main>
+        {scripts?.map((src) => (
+          <script src={src} defer></script>
+        ))}
       </body>
     </html>
   );
