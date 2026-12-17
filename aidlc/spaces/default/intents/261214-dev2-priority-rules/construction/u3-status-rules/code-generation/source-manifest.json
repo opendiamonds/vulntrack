@@ -1,0 +1,13 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-status-rules",
+  "version": 1,
+  "writes": [
+    { "path": "src/contracts/result.ts" },
+    { "path": "src/contracts/statusWorkflow.ts" },
+    { "path": "src/status/statusWorkflow.ts" },
+    { "path": "src/status/statusWorkflowMessages.ts" },
+    { "path": "test/status/statusWorkflow.test.ts" },
+    { "path": "test/status/statusWorkflowMessages.test.ts" }
+  ]
+}
