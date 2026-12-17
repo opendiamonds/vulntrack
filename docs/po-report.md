@@ -55,9 +55,8 @@
 
 ### 目前做到哪裡（銜接 Dev 段落，約 20 秒）
 
-- 已合併：專案骨架與 walking skeleton（列表、種子資料、經示範 client 同步一筆待分級漏洞）、共同版面與窄螢幕樣式、AWS Security Agent 掃描模組（實驗功能，目前只能用 `scripts/scan-once.ts` 手動跑）。
-- 品質：`npm run check`（型別、ESLint、Prettier、Vitest）全過，16 個測試檔、258 個測試。
-- 還沒做：詳細頁、篩選分頁、逾期、狀態流程、表單、總覽、真正的 GitHub 串接；其中不屬於組員分工的缺口，交給 `/agent-loop` 持續補。
+- 進度一律看 GitHub，不在本檔維護：[未完成的 Issue](https://github.com/opendiamonds/vulntrack/issues)、[已合併的 PR](https://github.com/opendiamonds/vulntrack/pulls?q=is%3Apr+is%3Amerged)。計畫任務 T1～T28 與 GitHub 的對照見 `docs/team-plan.md` §5。
+- 報告前用 `gh issue list --state open` 與 `gh pr list --state merged` 取當下數字。
 
 ### 3. 下一步（1 分鐘）
 
@@ -76,7 +75,7 @@
 | fine-grained token（只授權 juice-shop） | ⬜ 建立後私下交給組員 |
 | AWS Security Agent plugin setup（Agent Space、IAM role、S3 bucket） | ⬜ 依 Workshop Lab 在 Claude Code 中執行並逐步核准 |
 | 確認 AWS Security Agent 的帳號名稱與輸出格式（OQ1、OQ2、OQ4） | ⬜ 跑完第一次審查後告訴 Dev 1、Dev 3 |
-| 在 GitHub 建立 `team-plan.md` 的 26 張 Issue | ⬜ 手動建立（這台機器沒有 `gh`） |
+| 在 GitHub 建立 `team-plan.md` 未完成任務的 Issue | ✅ 已建立（#32～#48，對照見 `team-plan.md` §5）；需求以 GitHub Issue 為唯一來源 |
 | 骨架 | ✅ 已合併（PR #6、#9），共同版面改版已合併（PR #10） |
 | 骨架檢查點驗收 | ⬜ PO 開 `npm run dev` 確認列表與「同步 GitHub」三種訊息 |
 | PO／Dev／QA agent 循環 | ✅ 已合併（PR #13）；以 `/loop /agent-loop` 持續執行，PR 由人合併 |

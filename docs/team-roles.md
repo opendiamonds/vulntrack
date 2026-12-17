@@ -5,12 +5,12 @@
 
 ## 成員
 
-| Email | 名字 | 角色 | 負責的 Issue（`team-plan.md` §5） |
+| Email | 名字 | 角色 | 負責的計畫任務（`team-plan.md` §5，T 編號；GitHub Issue 見該表） |
 |-------|------|------|-------------------------------|
-| dannielchung@gmail.com | D.C | **PO 兼 QA** | PO：#22、#23（與 Dev 3）、#24；QA：#18～#21、#28 |
-| sctaut@gmail.com | 彥志 | **Dev 1：平台與骨架**，兼 **AI-DLC 主線推進者** | #1～#5 |
-| love9988911@gmail.com | 彥煒 | **Dev 2：分級與狀態規則** | #6～#10 |
-| fredli.ex@gmail.com | 金泓 | **Dev 3：GitHub（掃描系統的 repo）與 AWS Security Agent plugin 整合** | #11～#17、#23、#25～#27 |
+| dannielchung@gmail.com | D.C | **PO 兼 QA** | PO：T22、T23（與 Dev 3）、T24；QA：T18～T21、T28 |
+| sctaut@gmail.com | 彥志 | **Dev 1：平台與骨架**，兼 **AI-DLC 主線推進者** | T1～T5 |
+| love9988911@gmail.com | 彥煒 | **Dev 2：分級與狀態規則** | T6～T10 |
+| fredli.ex@gmail.com | 金泓 | **Dev 3：GitHub（掃描系統的 repo）與 AWS Security Agent plugin 整合** | T11～T17、T23、T25～T27 |
 
 `opendiamonds@users.noreply.github.com` 是 repo 擁有者帳號的 GitHub noreply 信箱，代表 D.C。
 
@@ -52,9 +52,9 @@
   - 同步 AWS Security Agent 的 PR 審查意見：帳號名稱寫在 `src/config.ts`，先用佔位值。
   - 以來源連結去重；PR 合併後回寫「已修復」；一鍵開 Issue；處理沒有 token 的情況與錯誤分類；來源清單可擴充。
 - **AWS Security Agent plugin**：
-  - 技術驗證（#25）：確認 Claude Code 非互動模式能否跑完審查、輸出能否解析。也可評估讀取 `aws securityagent list-findings` 的結構化結果，但這會碰到 `vision.md` §3 的範圍限制，要先問 PO。
-  - 實驗功能（#26，US1.6）：使用者輸入目標系統的 GitHub URL（白名單內），平台淺層 clone 後觸發 plugin 掃描整個 repo，結果存成掃描紀錄與待分級漏洞；依 `requirements.md` FR4.9 與 A17 的安全邊界實作。
-  - 上傳報告（#27，US1.7）：上傳 AWS Security Agent 的 JSON 報告，匯入 finding（FR4.11）。建議比 #26 先做，可當備案。
+  - 技術驗證（T25）：確認 Claude Code 非互動模式能否跑完審查、輸出能否解析。也可評估讀取 `aws securityagent list-findings` 的結構化結果，但這會碰到 `vision.md` §3 的範圍限制，要先問 PO。
+  - 實驗功能（T26，US1.6）：使用者輸入目標系統的 GitHub URL（白名單內），平台淺層 clone 後觸發 plugin 掃描整個 repo，結果存成掃描紀錄與待分級漏洞；依 `requirements.md` FR4.9 與 A17 的安全邊界實作。
+  - 上傳報告（T27，US1.7）：上傳 AWS Security Agent 的 JSON 報告，匯入 finding（FR4.11）。建議比 T26 先做，可當備案。
 - **主要檔案**：`src/github/`、`src/sync/`、`src/securityAgent/`、`src/config.ts`。
 - **相依**：同步要等骨架與 Dev 2 的狀態規則（回寫「已修復」必須走狀態規則）。
 
