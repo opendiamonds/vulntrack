@@ -22,6 +22,12 @@ export function formatLogEvent(event: LogEvent): string {
       return `SOC 通報重複上傳：沿用內部編號 ${event.reportInternalId}`;
     case "soc_rejected":
       return `SOC 通報上傳被拒：${event.reason}`;
+    case "scan_finished":
+      return `掃描 ${event.scanId}（${event.targetRepo}）：${event.status}${
+        event.reason === null ? "" : `，原因 ${event.reason}`
+      }`;
+    case "scans_interrupted":
+      return `上次未結束的掃描已標為中斷：${event.count} 筆`;
   }
 }
 

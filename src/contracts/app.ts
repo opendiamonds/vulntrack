@@ -4,6 +4,7 @@
  */
 import type Database from "better-sqlite3";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import type { ScanWebDeps } from "../securityAgent/web/deps";
 import type { GitHubClient } from "./github";
 import type { Logger } from "./logger";
 import type { VulnRegistry } from "./registry";
@@ -26,4 +27,6 @@ export interface AppDeps {
   logger: Logger;
   /** SOC 通報（Issue #18 FR3.2）。 */
   socReports: SocReportStore;
+  /** 「掃描」頁：上傳 AWS Security Agent 報告與掃描紀錄（261214-security-agent-scan U2） */
+  scans: ScanWebDeps;
 }

@@ -4,9 +4,17 @@
  */
 import type { SQLiteTable } from "drizzle-orm/sqlite-core";
 import { socReports } from "./socReports";
+import { scans, scanVulnerabilities } from "../../securityAgent/drizzle/schema";
 import { vulnerabilities } from "./vulnerabilities";
 
 export { socReports } from "./socReports";
 export { vulnerabilities } from "./vulnerabilities";
 
-export const registeredTables: readonly SQLiteTable[] = [vulnerabilities, socReports];
+export const registeredTables: readonly SQLiteTable[] = [
+  vulnerabilities,
+  // SOC 通報（Issue #18 FR3.2）。
+  socReports,
+  // 掃描紀錄（261214-security-agent-scan U2）；scan_vulnerabilities 參照 vulnerabilities 與 scans。
+  scans,
+  scanVulnerabilities,
+];

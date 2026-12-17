@@ -12,6 +12,7 @@ import { openDatabase } from "./db/open";
 import { createDemoGitHubClient } from "./github/demoGitHubClient";
 import { createConsoleLogger } from "./logger";
 import { createVulnRegistry } from "./registry/vulnRegistry";
+import { createScanWeb } from "./securityAgent/web/createScanWebDeps";
 import { seedData } from "./seed/seedData";
 import { createSettings, systemClock } from "./settings";
 import { createSocReportStore } from "./soc/socReportStore";
@@ -93,6 +94,18 @@ function main(): void {
     return;
   }
 
+  const scanWeb = createScanWeb({
+    db,
+    registry,
+    clock,
+    logger,
+    allowedOwners: process.env.SECURITY_AGENT_ALLOWED_OWNERS,
+  });
+  // 上次執行時沒有結束的掃描紀錄改為「平台重新啟動，掃描已中斷」（AC3.3.4）。
+  void scanWeb.store.markInterrupted(new Date()).then((count) => {
+    if (count > 0) logger.info({ event: "scans_interrupted", count });
+  });
+
   const deps: AppDeps = {
     db,
     clock,
@@ -103,6 +116,7 @@ function main(): void {
     sources: sourceCatalog,
     logger,
     socReports: createSocReportStore({ db, now: () => new Date() }),
+    scans: scanWeb.deps,
   };
   const app = createApp(deps);
 

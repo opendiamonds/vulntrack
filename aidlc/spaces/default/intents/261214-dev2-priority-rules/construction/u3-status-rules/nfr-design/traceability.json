@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-status-rules",
+  "upstream_ids": ["NFR1.1", "NFR1.2", "NFR1.3", "NFR1.4", "NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR7.1", "NFR8.1", "NFR8.2"],
+  "coverage": [
+    { "id": "NFR1.1", "status": "OK", "target": "security-design.md §1 可測試性：純函式，沒有時鐘、資料庫或網路" },
+    { "id": "NFR1.2", "status": "OK", "target": "security-design.md §5 驗收條件：7 組人的轉換與 2 組同步各一個案例，加上拒絕情況" },
+    { "id": "NFR1.3", "status": "OK", "target": "security-design.md §1 單一規則來源 personTransitions；§5 一致性組合測試" },
+    { "id": "NFR1.4", "status": "OK", "target": "security-design.md §2 result.ts 只新增；§5 既有測試不需修改" },
+    { "id": "NFR2.1", "status": "OK", "target": "security-design.md §1 型別安全與 isBlank" },
+    { "id": "NFR2.2", "status": "OK", "target": "security-design.md §2 reasons? 與 failAll，非空陣列保證 reason === reasons[0]" },
+    { "id": "NFR2.3", "status": "OK", "target": "security-design.md §3 priority 為判斷依據，triage 只標欄位" },
+    { "id": "NFR2.4", "status": "OK", "target": "security-design.md §1 錯誤資訊與不寫 log；§6 審查清單" },
+    { "id": "NFR7.1", "status": "OK", "target": "security-design.md §1 來源中立：TransitionInput 不含 source" },
+    { "id": "NFR8.1", "status": "OK", "target": "security-design.md §1 訊息表 satisfies Record<StatusWorkflowReason, string>" },
+    { "id": "NFR8.2", "status": "OK", "target": "security-design.md §6 審查清單；ESLint" }
+  ]
+}
