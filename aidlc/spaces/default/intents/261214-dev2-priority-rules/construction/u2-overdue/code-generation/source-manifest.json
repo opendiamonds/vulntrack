@@ -1,0 +1,10 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-overdue",
+  "version": 1,
+  "writes": [
+    { "path": "src/contracts/triage.ts" },
+    { "path": "src/triage/triageRules.ts" },
+    { "path": "test/triage/isOverdue.test.ts" }
+  ]
+}

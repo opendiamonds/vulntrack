@@ -7,12 +7,13 @@
 import { randomUUID } from "node:crypto";
 import type { CodeReviewRegistry } from "./codeReviewRegistry.js";
 import {
+  importCompleted,
   importScanResult,
   runningRecord,
   type ScanImportStore,
   type ScanRecord,
 } from "./importer.js";
-import { toCandidates } from "./mapping.js";
+import { systemImportTarget, toCandidates, toCandidatesFor } from "./mapping.js";
 import {
   ScanStepError,
   type RepoCloner,
@@ -84,6 +85,14 @@ export type UploadRejectionReason = TargetUrlError | ReportError | "store_failed
 
 export type UploadResult =
   { ok: false; reason: UploadRejectionReason } | { ok: true; record: ScanRecord };
+
+/** 上傳到某個系統時，系統名稱的長度上限（與漏洞的受影響系統一致的合理上限）。 */
+export const MAX_SYSTEM_NAME_LENGTH = 200;
+
+export type SystemUploadRejectionReason = "invalid_system" | ReportError | "store_failed";
+
+export type SystemUploadResult =
+  { ok: false; reason: SystemUploadRejectionReason } | { ok: true; record: ScanRecord };
 
 export type RecoverResult =
   | { ok: true; interrupted: number; removedDirs: number }
@@ -297,6 +306,52 @@ export class ScanService {
       // 進行中紀錄已建立：盡力改為失敗，避免卡在「進行中」直到重啟（程式審查 Major 2）
       await this.persistFailure(running);
       this.log({ scanId, targetRepo, status: "failed", reason: "store_failed" });
+      return { ok: false, reason: "store_failed" };
+    }
+  }
+
+  /**
+   * 針對使用者選的系統上傳報告：漏洞的受影響系統就是這個名稱，去重鍵以「系統 + findingId」組成。
+   * 系統是否在清單中由呼叫端（畫面）檢查；這裡只擋空白與過長的名稱。
+   */
+  async uploadForSystem(system: string, reportText: string): Promise<SystemUploadResult> {
+    const name = system.trim();
+    if (name === "" || Array.from(name).length > MAX_SYSTEM_NAME_LENGTH) {
+      return { ok: false, reason: "invalid_system" };
+    }
+    const report = parseReport(reportText);
+    if (!report.ok) return { ok: false, reason: report.error };
+
+    const at = this.now();
+    const scanId = this.newId();
+    const running = runningRecord({ scanId, method: "upload", targetRepo: name, startedAt: at });
+    try {
+      await this.opts.store.createRunning(running);
+    } catch {
+      this.log({ scanId, targetRepo: name, status: "failed", reason: "store_failed" });
+      return { ok: false, reason: "store_failed" };
+    }
+    try {
+      const record = await importCompleted(
+        {
+          scanId,
+          method: "upload",
+          targetRepo: name,
+          commit: null,
+          startedAt: at,
+          finishedAt: at,
+          awsJobId: report.codeReviewJobId ?? null,
+          codeReviewId: report.codeReviewId ?? null,
+          ...toCandidatesFor(report.findings, systemImportTarget(name), at),
+          detailsFailed: report.detailsFailed ?? false,
+        },
+        this.opts.store,
+      );
+      this.log({ scanId, targetRepo: name, status: record.status, reason: record.failureKind });
+      return { ok: true, record };
+    } catch {
+      await this.persistFailure(running);
+      this.log({ scanId, targetRepo: name, status: "failed", reason: "store_failed" });
       return { ok: false, reason: "store_failed" };
     }
   }

@@ -633,6 +633,74 @@ describe("ScanService.upload（US1.1）", () => {
   });
 });
 
+describe("ScanService.uploadForSystem（選擇系統後上傳報告）", () => {
+  it("自動掃描未啟用也照常匯入；受影響系統與紀錄目標都是系統名稱", async () => {
+    const { svc, store } = setup({ enabled: false });
+    const r = await svc.uploadForSystem(" 會員系統 ", fixture("list-findings-three.json"));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.record).toMatchObject({
+      method: "upload",
+      commit: null,
+      status: "completed",
+      createdCount: 3,
+      targetRepo: "會員系統",
+    });
+    expect(store.vulns.map((v) => v.affectedSystem)).toEqual(["會員系統", "會員系統", "會員系統"]);
+    expect(store.vulns[0]?.dedupKey).toBe(
+      "aws-security-agent:system:會員系統:f-00000000-0000-4000-8000-000000000101",
+    );
+  });
+
+  it("同一系統重傳不重複建立；不同系統各自建立", async () => {
+    const { svc, store } = setup();
+    await svc.uploadForSystem("會員系統", fixture("list-findings-three.json"));
+    const again = await svc.uploadForSystem("會員系統", fixture("list-findings-three.json"));
+    expect(again.ok && again.record).toMatchObject({ createdCount: 0, skippedExistingCount: 3 });
+    const other = await svc.uploadForSystem("官網", fixture("list-findings-three.json"));
+    expect(other.ok && other.record.createdCount).toBe(3);
+    expect(store.vulns).toHaveLength(6);
+  });
+
+  it("系統名稱空白或過長、報告不合格時拒絕，不建立任何資料", async () => {
+    const { svc, store } = setup();
+    const report = fixture("list-findings-three.json");
+    expect(await svc.uploadForSystem("  ", report)).toEqual({
+      ok: false,
+      reason: "invalid_system",
+    });
+    expect(await svc.uploadForSystem("系".repeat(201), report)).toEqual({
+      ok: false,
+      reason: "invalid_system",
+    });
+    expect(await svc.uploadForSystem("會員系統", "not json")).toEqual({
+      ok: false,
+      reason: "not_json",
+    });
+    expect(await svc.uploadForSystem("會員系統", '{"x":1}')).toEqual({
+      ok: false,
+      reason: "invalid_format",
+    });
+    expect(await store.list()).toEqual([]);
+  });
+
+  it("寫入失敗時回報 store_failed；匯入失敗時紀錄改為失敗", async () => {
+    const report = fixture("list-findings-three.json");
+    expect(await setup({ store: new FailingStore() }).svc.uploadForSystem("官網", report)).toEqual({
+      ok: false,
+      reason: "store_failed",
+    });
+    const store = new FirstFinishFailsStore();
+    const { svc } = setup({ store });
+    expect(await svc.uploadForSystem("官網", report)).toEqual({
+      ok: false,
+      reason: "store_failed",
+    });
+    const records = await store.list();
+    expect(records[0]).toMatchObject({ method: "upload", status: "failed", targetRepo: "官網" });
+  });
+});
+
 describe("ScanService 寫入失敗的收尾（程式審查 Major 2、Minor）", () => {
   it("自動掃描匯入寫入失敗時，紀錄改為失敗並寫回 store", async () => {
     const store = new FirstFinishFailsStore();
