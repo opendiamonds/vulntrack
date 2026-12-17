@@ -1,0 +1,19 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-detail-and-404",
+  "version": 1,
+  "writes": [
+    { "path": "src/contracts/registry.ts" },
+    { "path": "src/registry/vulnRegistry.ts" },
+    { "path": "src/app.ts" },
+    { "path": "public/style.css" },
+    { "path": "src/web/vulnId.ts" },
+    { "path": "src/web/externalLink.tsx" },
+    { "path": "src/web/notFoundPage.tsx" },
+    { "path": "src/web/routes/detail.tsx" },
+    { "path": "src/web/routes/vulnNotFound.tsx" },
+    { "path": "test/registry/vulnRegistry.test.ts" },
+    { "path": "test/web/vulnId.test.ts" },
+    { "path": "test/web/detail.test.ts" }
+  ]
+}

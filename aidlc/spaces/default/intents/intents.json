@@ -8,6 +8,14 @@
     "request": "80d62ac2"
   },
   {
+    "uuid": "01a27380-9d63-71b5-8652-fb4440daffb9",
+    "slug": "dev2-priority-rules",
+    "dirName": "261214-dev2-priority-rules",
+    "scope": "workshop",
+    "status": "in-flight",
+    "request": "fa4d3197"
+  },
+  {
     "uuid": "01a27391-dade-77ee-9ad8-919deb14bd6c",
     "slug": "security-agent-scan",
     "dirName": "261214-security-agent-scan",
