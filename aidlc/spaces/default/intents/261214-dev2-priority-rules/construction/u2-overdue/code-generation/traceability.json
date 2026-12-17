@@ -1,0 +1,147 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-overdue",
+  "upstream_ids": [
+    "BR5.1",
+    "BR5.2",
+    "BR5.3",
+    "BR5.4",
+    "BR5.5",
+    "BR5.6",
+    "AC2.4.1",
+    "AC2.4.2",
+    "AC2.4.3",
+    "AC2.4.4",
+    "AC2.5.1",
+    "AC2.5.2",
+    "AC2.5.3",
+    "AC2.5.4",
+    "AC2.5.5",
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR7.1",
+    "NFR8.1"
+  ],
+  "coverage": [
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    },
+    {
+      "id": "BR5.3",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    },
+    {
+      "id": "BR5.4",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    },
+    {
+      "id": "BR5.5",
+      "status": "OK",
+      "target": "src/contracts/triage.ts"
+    },
+    {
+      "id": "BR5.6",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    },
+    {
+      "id": "AC2.4.1",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "AC2.4.2",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "AC2.4.3",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "AC2.4.4",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "AC2.5.1",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "AC2.5.2",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "AC2.5.3",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "AC2.5.4",
+      "status": "N/A",
+      "target": "u1-priority-rules"
+    },
+    {
+      "id": "AC2.5.5",
+      "status": "OK",
+      "target": "src/contracts/triage.ts"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "test/triage/isOverdue.test.ts"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "test/triage/triageRules.test.ts"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "src/contracts/triage.ts"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "src/contracts/triage.ts"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "src/triage/triageRules.ts"
+    }
+  ],
+  "reverse": []
+}
