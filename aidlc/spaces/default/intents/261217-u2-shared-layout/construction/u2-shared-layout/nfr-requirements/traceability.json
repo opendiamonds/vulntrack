@@ -1,0 +1,17 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u2-shared-layout",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.13, NFR1.14" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.5, NFR2.6" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.5" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.11, NFR4.12, NFR4.13" },
+    { "id": "NFR5", "status": "N/A", "target": "U2 不呼叫 GitHub API，沒有對外連線" },
+    { "id": "NFR6", "status": "N/A", "target": "U2 不改伺服器監聽設定" },
+    { "id": "NFR7", "status": "N/A", "target": "U2 不涉及漏洞來源與同步模組" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.4, NFR8.5, NFR8.6, NFR8.7, NFR8.8, NFR8.9, NFR8.10" },
+    { "id": "NFR9", "status": "N/A", "target": "U2 元件不寫 log" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.7, NFR10.8, NFR10.9" }
+  ]
+}

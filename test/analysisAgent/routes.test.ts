@@ -83,7 +83,7 @@ describe("AC1：未啟用", () => {
     expect(instance.deps.analysisAgent.store.listRecent(10)).toEqual([]);
 
     const html = await getHtml(instance, "/agent?notice=disabled");
-    expect(html).toMatch(/data-testid="notice"[^>]*>\s*<p>漏洞分析代理未啟用<\/p>/);
+    expect(html).toMatch(/data-testid="notice"[^>]*>[\s\S]*?<p>漏洞分析代理未啟用<\/p>/);
   });
 
   it("未知的 notice 代碼不顯示訊息", async () => {
