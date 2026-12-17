@@ -9,7 +9,7 @@ import type { Child } from "hono/jsx";
 import type { Priority } from "../contracts/domain";
 
 /** 導覽列中可標示為「目前頁面」的項目（R1、Q1 = A）；頁面由負責的 Unit 加進 navEntries。 */
-export type NavItem = "list" | "overview" | "scans" | "new" | "soc" | "systems";
+export type NavItem = "list" | "overview" | "scans" | "new" | "soc" | "systems" | "trends";
 
 interface NavEntry {
   item: NavItem;
@@ -28,6 +28,8 @@ const navEntries: readonly NavEntry[] = [
   { item: "soc", path: "soc", label: "SOC 通報", testId: "nav-soc" },
   /* 261217-systems-summary FR5.1、FR5.2 */
   { item: "systems", path: "systems", label: "受影響系統" },
+  /* 261217-vuln-trends FR1.1 */
+  { item: "trends", path: "trends", label: "漏洞趨勢" },
 ];
 
 /**

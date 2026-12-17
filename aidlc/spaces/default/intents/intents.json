@@ -53,5 +53,13 @@
     "scope": "express",
     "status": "complete",
     "request": "036f46a5"
+  },
+  {
+    "uuid": "01a28250-d758-7e85-8221-fd8f4de6ae66",
+    "slug": "vuln-trends",
+    "dirName": "261217-vuln-trends",
+    "scope": "express",
+    "status": "complete",
+    "request": "9b8e688f"
   }
 ]
