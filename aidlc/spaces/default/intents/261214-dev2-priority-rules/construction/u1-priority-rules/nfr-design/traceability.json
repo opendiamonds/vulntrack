@@ -1,0 +1,68 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-priority-rules",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR7.1",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "security-design.md §1 可測試性：純函式，不讀時鐘、不碰資料庫與網路；logical-components.md §4"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "security-design.md §4 驗收條件：16 列表格測試與閏年、跨月、跨年、非法日期、待分級測試"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "security-design.md §4 既有測試第 77 行在主路徑與替代路徑的處理"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "security-design.md §1 型別安全：不用 any，字面值聯集與 satisfies"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "security-design.md §2 先驗證、後計算：isIsoDate 在 addDays 之前"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "security-design.md §3 失敗結果只有 ok、reason、fields；§5 審查檢查清單（不寫 log，Q1）"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "security-design.md §1 來源中立：規則函式參數不含 source"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "security-design.md §3 triageMessages.ts 以 Record<TriageReason, string> 對照"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "security-design.md §3 缺值欄位中文名稱 Record<TriageField, string>；§4 列表頁驗收（列表頁的 app.request() 驗收只在主路徑；替代路徑以單元測試驗證中文名稱對照）"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "security-design.md §5 審查檢查清單；ESLint 既有設定（ESLint 既有設定沒有 no-console；不寫 log 只靠審查清單，Q1）"
+    }
+  ]
+}

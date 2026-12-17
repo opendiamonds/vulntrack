@@ -76,7 +76,12 @@ export function createVulnRegistry({
         exposure: input.exposure,
         exploitAvailable: input.exploitAvailable,
       });
-      const dueDate = computeDueDate({ discoveredOn: input.discoveredOn, priority });
+      // W4：第二道防線；日期已在上方檢查過，失敗時沿用 invalid_format，不寫入。
+      const dueDateResult = computeDueDate({ discoveredOn: input.discoveredOn, priority });
+      if (!dueDateResult.ok) {
+        return fail("invalid_format", { discoveredOn: "invalid_format" });
+      }
+      const dueDate = dueDateResult.value;
 
       const [row] = db
         .insert(vulnerabilities)

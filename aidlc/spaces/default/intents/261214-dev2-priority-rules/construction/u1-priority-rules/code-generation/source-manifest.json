@@ -1,0 +1,16 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-priority-rules",
+  "version": 1,
+  "writes": [
+    { "path": "src/contracts/result.ts" },
+    { "path": "src/contracts/triage.ts" },
+    { "path": "src/registry/vulnRegistry.ts" },
+    { "path": "src/triage/triageRules.ts" },
+    { "path": "src/triage/triageMessages.ts" },
+    { "path": "src/web/routes/list.tsx" },
+    { "path": "test/triage/triageRules.test.ts" },
+    { "path": "test/triage/triageMessages.test.ts" },
+    { "path": "test/web/listMissingFields.test.ts" }
+  ]
+}
