@@ -1,6 +1,7 @@
 /**
  * VulnRegistry（C7）：唯一讀寫漏洞資料表的元件（ADR-002、BR3.5）。
  * 只用 Drizzle 查詢產生器，值一律以參數傳入。
+ * getById（U3：FR1.3、AC6.3.1、AC6.3.2、NFR10.4）以主鍵查一筆。
  */
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { AppDatabase } from "../contracts/app";
@@ -10,6 +11,7 @@ import type {
   CreateVulnerabilityReason,
   ListFilters,
   NewVulnerabilityInput,
+  VulnDetail,
   VulnList,
   VulnRegistry,
 } from "../contracts/registry";
@@ -76,7 +78,12 @@ export function createVulnRegistry({
         exposure: input.exposure,
         exploitAvailable: input.exploitAvailable,
       });
-      const dueDate = computeDueDate({ discoveredOn: input.discoveredOn, priority });
+      // W4：第二道防線；日期已在上方檢查過，失敗時沿用 invalid_format，不寫入。
+      const dueDateResult = computeDueDate({ discoveredOn: input.discoveredOn, priority });
+      if (!dueDateResult.ok) {
+        return fail("invalid_format", { discoveredOn: "invalid_format" });
+      }
+      const dueDate = dueDateResult.value;
 
       const [row] = db
         .insert(vulnerabilities)
@@ -134,6 +141,14 @@ export function createVulnRegistry({
         .limit(1)
         .get();
       return row !== undefined;
+    },
+
+    getById(id: number): Result<VulnDetail, "not_found"> {
+      // NFR10.4：id 是主鍵，SQLite 直接走主鍵查一筆。
+      const vuln = db.select().from(vulnerabilities).where(eq(vulnerabilities.id, id)).get();
+      if (vuln === undefined) return fail("not_found");
+      // U6 建立 status_changes 表後改成讀表（由新到舊）；U3 一律回空陣列。
+      return ok({ vuln, changes: [] });
     },
   };
 }

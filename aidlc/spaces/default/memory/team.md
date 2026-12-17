@@ -18,7 +18,15 @@
 - 每位成員都可以在自己的 feature 分支上開獨立的 AI-DLC 工作（intent）並執行 `/aidlc`，只改自己那份工作的紀錄資料夾；主線那份工作（`261214-vulntrack-build`）仍由彥志推進，其他人不改它（Q4）。
 - 共用的 AI-DLC 檔案（`aidlc/spaces/default/memory/`、`aidlc/spaces/default/codekb/`、`intents.json`）要先告知團隊再改；`intents.json` 合併衝突時保留雙方的列（Q4）。
 - `docs/team-roles.md` 與根目錄 `CLAUDE.md` 以上述每人一份 intent 的規則為準，由 PO 開 PR 更新（Q4）。
+- 分支命名：每項任務一條 `unit/<slug>` 分支（例如 `unit/skeleton`、`unit/priority-rules`、`unit/github-sync`），一個 PR。Construction 直接在這條 `unit/<slug>` 分支上寫程式；AI-DLC 不為我們的工作另建 `bolt-<id8>_<slug>` 分支或 worktree（第二輪 Q3、`docs/team-plan.md` §4）。
 - 使用者要求的提交，一律落在當下所在的分支；只有使用者要求，或依上述 Bolt 流程時，才另開分支。
+- AI-DLC 紀錄：每個人可以在自己的分支上建立自己的 AI-DLC 工作紀錄（intent），並隨自己的 PR 提交。這取代先前「只有彥志在主線上執行 `/aidlc`，其他人不修改 `aidlc/` 下的檔案」的約定（第二輪 Q1）。
+- 檔案範圍：每個人只改自己負責的檔案（第二輪 Q8、`docs/team-roles.md`）：
+  - 彥志：`package.json`、`src/server.ts`、`src/db/`、`src/views/layout.tsx`、`public/style.css`、列表與詳細頁路由。
+  - 彥煒：`src/domain/`、`src/routes/vulns.ts`、表單與總覽的 `src/views/`。
+  - 金泓：`src/github/`、`src/sync/`、`src/securityAgent/`、`src/config.ts`。
+  - D.C：只寫測試與 `test/fixtures/` 的測試資料，不寫 `src/` 的產品程式碼。
+- 改共用的 `Vuln` 型別或 `GitHubClient` 介面前，先和彥志、金泓協調（第二輪 Q8、`docs/team-roles.md`）。
 - **Integration branch**: main
 - **Changes reach main**: by pull request
 
@@ -33,9 +41,9 @@
 ## Testing Posture
 
 - **Methodology**: test-after
-- **Methodology evidence**: `team.md` 已確認 test-after（主線實務訪談 Q7）；本分支的提交中測試與實作同一個提交加入（例如 `43f4c23`），`test/securityAgent/` 一檔對一模組，與「每完成一層就寫並執行該層測試」一致，未見先寫測試的跡象；本次訪談未改變方法，人確認其餘做法沿用 `team.md`。
-- **Ordering**: 每完成一個可測試的程式層（例如網址驗證、報告解析、finding 對應與去重、掃描流程、匯入、adapter、HTTP 路由），就立即為該層撰寫並執行測試，全部通過後才進到下一層。
-- 覆蓋率：不設行覆蓋率門檻（專案也未安裝覆蓋率工具）；以 `vision.md` §5 必測清單為最低要求，本功能另需涵蓋白名單、去重、掃描失敗只留紀錄、逾時，以及每一種失敗分類；既有測試一律保持全綠。
+- **Methodology evidence**: `team.md` 已確認 test-after（主線實務訪談 Q7）；本分支的提交中測試與實作同一個提交加入（例如 `43f4c23`），`test/securityAgent/` 一檔對一模組，與「每完成一層就寫並執行該層測試」一致，未見先寫測試的跡象；本次訪談未改變方法，人確認其餘做法沿用 `team.md`。Dev 2（分級與狀態規則）第二輪 Q6 人再次選 A，維持 test-after；Issue #6 要求的表格式測試同樣在規則實作完成後撰寫。
+- **Ordering**: 每完成一個可測試的程式層（例如優先級與逾期規則、狀態流程、同步服務、網址驗證、報告解析、finding 對應與去重、掃描流程、匯入、adapter、HTTP 路由），就立即為該層撰寫並執行測試，全部通過後才進到下一層。
+- 覆蓋率：不設行覆蓋率門檻（專案也未安裝覆蓋率工具）；以 `vision.md` §5 必測清單為最低要求（四個優先級各至少一例、逾期邊界、P1 不可接受風險、同步去重、Issue 不重開、PR 關閉回寫、無 token 與 API 錯誤處理、404）；掃描功能另需涵蓋白名單、去重、掃描失敗只留紀錄、逾時，以及每一種失敗分類；既有測試一律保持全綠。
 - 測試框架：Vitest，以 `npm test` 執行；HTTP 以 Hono 的 `app.request()` 測試。
 - 測試隔離：一律使用假的 GitHub client 與假的 cloner／runner／workspace，不呼叫真正的 GitHub、git、Claude Code 或 AWS；每個測試使用獨立的記憶體 SQLite（或記憶體 store）；「今天」、ID、逾時可注入，讓結果可重現；需要檔案系統時用暫存目錄。
 - 需要真實外部程式的驗證（`scripts/scan-once.ts`）只作開發時的手動檢查，不放進 `npm test`；但 `scripts/` 納入型別檢查：把 `scripts` 加進 `tsconfig.json` 的 `include`，讓 `npx tsc --noEmit` 也檢查它（Q5）。
