@@ -16,6 +16,7 @@ import { register as registerDetail } from "./web/routes/detail";
 import { register as registerList } from "./web/routes/list";
 import { register as registerSoc } from "./web/routes/soc";
 import { register as registerSync } from "./web/routes/sync";
+import { registerEdit, registerNew } from "./web/routes/vulnForm";
 import { register as registerSystems } from "./web/routes/systems";
 import { register as registerTrends } from "./web/routes/trends";
 import { register as registerVulnNotFound } from "./web/routes/vulnNotFound";
@@ -60,7 +61,11 @@ export function createApp(deps: AppDeps): Hono {
   registerSoc(app, deps);
   registerTrends(app, deps);
   registerScans(app, deps);
+  // U7（Issue #12，C15）：`/vulns/new` 必須在詳細頁 `/vulns/:id` 之前，否則會被當成編號 "new"。
+  registerNew(app, deps);
   registerDetail(app, deps);
+  // U7（Issue #12，C15）：`/vulns/:id/edit`、`POST /vulns/:id` 在詳細頁之後、萬用 404 之前。
+  registerEdit(app, deps);
   // 漏洞分析代理（261217-analysis-agent NFR5）：在萬用 404 與 serveStatic 之前。
   registerAnalysisAgent(app, deps);
 

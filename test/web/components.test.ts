@@ -27,8 +27,10 @@ describe("SiteNav（R1、NFR4.13、NFR8.9）", () => {
     const html = render(SiteNav({ current: "list", prefix: "./" }));
     expect(html).toContain('<nav class="site-nav" aria-label="主要導覽">');
     expect(html).toMatch(/<a href="\.\/" aria-current="page">漏洞列表<\/a>/);
-    // 已合併的頁面：漏洞列表、掃描、SOC 通報、受影響系統、漏洞趨勢、漏洞分析代理；總覽與新增漏洞尚未合併，不列出（R1.1）。
-    expect(html.split("<li>").length - 1).toBe(6);
+    // 已合併的頁面：漏洞列表、掃描、新增漏洞（Issue #12）、SOC 通報、受影響系統、漏洞趨勢、漏洞分析代理；總覽尚未合併，不列出（R1.1）。
+    expect(html.split("<li>").length - 1).toBe(7);
+    expect(html).toContain('href="./vulns/new"');
+    expect(html).toContain('data-testid="nav-new-vuln"');
     expect(html).toContain('href="./scans"');
     expect(html).toContain('href="./soc"');
     expect(html).toContain('data-testid="nav-soc"');

@@ -1,6 +1,7 @@
 /**
  * C7 VulnRegistry：唯一讀寫漏洞資料表的元件（ADR-002）。
  * U1 提供 create、list、isEmpty、existsBySourceKey；U3 新增 getById（FR1.3、AC6.3.1、AC6.3.2）；
+ * update 由 261217-dev2-vuln-forms（Issue #12，主線 U7）新增（US6.2、US2.3、FR6.1、FR6.2）；
  * 其他操作由後續 Unit 新增。
  */
 import type {
@@ -13,7 +14,7 @@ import type {
   Vulnerability,
   VulnStatus,
 } from "./domain";
-import type { Result, ValidationReason, VulnRegistryReason } from "./result";
+import type { Result, StatusWorkflowReason, ValidationReason, VulnRegistryReason } from "./result";
 
 /**
  * 新增漏洞的輸入。只給分級欄位，不給 priority、dueDate（BR2.2）。
@@ -77,6 +78,24 @@ export interface VulnDetail {
   changes: StatusChange[];
 }
 
+/**
+ * 編輯漏洞的輸入（C7 update，Issue #12）：新增欄位去掉來源、來源連結、sourceKey 與初始狀態（FR2.4）。
+ * severity 為 null 只在原本就是 null 時允許（FR3.3）。
+ */
+export interface EditVulnInput {
+  title: string;
+  affectedSystem: string;
+  severity: Severity | null;
+  exposure: TriState;
+  exploitAvailable: TriState;
+  discoveredOn: IsoDate;
+  assignee: string | null;
+}
+
+/** update 的失敗原因；不含 TriageReason（computeDueDate 失敗視為程式錯誤，C7 步驟 4）。 */
+export type UpdateVulnerabilityReason =
+  VulnRegistryReason | StatusWorkflowReason | ValidationReason;
+
 export interface VulnRegistry {
   create(
     input: NewVulnerabilityInput,
@@ -94,4 +113,13 @@ export interface VulnRegistry {
   summarizeOpenBySystem(): SystemSummary[];
   /** 依主鍵取一筆；找不到回 not_found（C7、NFR10.4）。只讀，不需要「今天」。 */
   getById(id: number): Result<VulnDetail, "not_found">;
+  /**
+   * 編輯一筆漏洞並重算優先級與期限（C7 的 8 個步驟，FR6.1、FR6.2）。
+   * 拒絕時不寫入；不改狀態、來源、sourceKey、Issue 欄位，不寫 StatusChange。
+   */
+  update(
+    id: number,
+    input: EditVulnInput,
+    today: IsoDate,
+  ): Result<Vulnerability, UpdateVulnerabilityReason>;
 }
