@@ -1,0 +1,33 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": ["FR1.1","FR1.2","FR2.1","FR2.2","FR2.3","FR2.4","FR3.1","FR3.2","FR3.3","FR3.4","FR3.5","FR4.1","FR4.2","FR4.3","FR4.4","FR4.5","FR4.6","FR5.1","FR5.2","FR5.3","FR6.1","NFR1","NFR2","NFR3","NFR4","NFR5","NFR6"],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "src/web/layout.tsx" },
+    { "id": "FR1.2", "status": "OK", "target": "test/web/soc.test.ts" },
+    { "id": "FR2.1", "status": "OK", "target": "src/web/routes/soc.tsx" },
+    { "id": "FR2.2", "status": "OK", "target": "src/web/routes/soc.tsx" },
+    { "id": "FR2.3", "status": "OK", "target": "src/soc/socReportStore.ts" },
+    { "id": "FR2.4", "status": "OK", "target": "test/web/soc.test.ts" },
+    { "id": "FR3.1", "status": "OK", "target": "src/soc/socReport.ts" },
+    { "id": "FR3.2", "status": "OK", "target": "src/db/schema/socReports.ts" },
+    { "id": "FR3.3", "status": "OK", "target": "src/soc/socReportStore.ts" },
+    { "id": "FR3.4", "status": "OK", "target": "test/web/soc.test.ts" },
+    { "id": "FR3.5", "status": "OK", "target": "test/soc/socReport.test.ts" },
+    { "id": "FR4.1", "status": "OK", "target": "src/web/routes/soc.tsx" },
+    { "id": "FR4.2", "status": "OK", "target": "test/web/soc.test.ts" },
+    { "id": "FR4.3", "status": "OK", "target": "src/soc/inventory.ts" },
+    { "id": "FR4.4", "status": "OK", "target": "src/soc/inventory.ts" },
+    { "id": "FR4.5", "status": "OK", "target": "src/web/routes/soc.tsx" },
+    { "id": "FR4.6", "status": "OK", "target": "test/web/soc.test.ts" },
+    { "id": "FR5.1", "status": "OK", "target": "src/soc/inventory.ts" },
+    { "id": "FR5.2", "status": "OK", "target": "test/soc/inventory.test.ts" },
+    { "id": "FR5.3", "status": "OK", "target": "test/soc/inventory.test.ts" },
+    { "id": "FR6.1", "status": "OK", "target": "src/app.ts" },
+    { "id": "NFR1", "status": "OK", "target": "test/web/soc.test.ts" },
+    { "id": "NFR2", "status": "OK", "target": "src/soc/socReportStore.ts" },
+    { "id": "NFR3", "status": "OK", "target": "src/contracts/logger.ts" },
+    { "id": "NFR4", "status": "OK", "target": "test/web/soc.test.ts" },
+    { "id": "NFR5", "status": "OK", "target": "src/contracts/app.ts" },
+    { "id": "NFR6", "status": "OK", "target": "src/web/routes/soc.tsx" }
+  ]
+}

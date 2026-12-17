@@ -1,59 +1,46 @@
 # 技術棧（Technology Stack）
 
+版本為 `package.json` 宣告的範圍（未開 `package-lock.json`）。套件用途與依賴方向見 `dependencies.md`。
+
 ## 語言與執行環境
 
 | 項目 | 版本／設定 | 來源 |
 |---|---|---|
-| TypeScript | ^6.0.3，`strict`＋`noUncheckedIndexedAccess`＋`noImplicitOverride`＋`noFallthroughCasesInSwitch`、`noEmit`、`moduleResolution: Bundler`、`jsx: react-jsx`＋`jsxImportSource: hono/jsx`；`include` 含 `src`、`test`、`scripts`、`*.config.ts` | `package.json`、`tsconfig.json` |
-| Node.js | 24（LTS） | `.nvmrc` |
-| 套件管理 | npm（`package.json`＋`package-lock.json`），ES modules | `package.json` |
-| 執行 TypeScript | `tsx` 直接執行，不先編譯 | `package.json` scripts |
+| TypeScript | ^6.0.3；`strict`、`noUncheckedIndexedAccess`、`noImplicitOverride`、`noFallthroughCasesInSwitch`、`isolatedModules`；target／lib ES2023；`module: ESNext`、`moduleResolution: Bundler`；`jsx: react-jsx`、`jsxImportSource: hono/jsx`；`noEmit` | `tsconfig.json` |
+| Node.js | 24 LTS | `.nvmrc` |
+| 模組系統 | ESM（`"type": "module"`） | `package.json` |
+| 執行 TS | tsx ^4.23.16（`npm run dev` = `tsx src/server.ts`），不編譯 | `package.json` |
+| 套件管理 | npm（只用 npm） | `package.json`、team.md |
 
-## 框架與函式庫
+## 執行期框架與函式庫
 
-執行期與開發套件的完整版本表見 `dependencies.md`。主要選擇：
+| 名稱 | 版本 | 角色 |
+|---|---|---|
+| hono | ^5.0.3 | Web 框架、Hono JSX SSR、`hono/secure-headers`、`hono/route`、`hono/html` |
+| @hono/node-server | ^2.1.12 | `serve`、`serveStatic` |
+| drizzle-orm | ^0.45.4 | SQLite 查詢產生器與 schema（`sqlite-core`、`better-sqlite3` 驅動綁定） |
+| better-sqlite3 | ^13.2.0 | 同步 SQLite 驅動；`data/app.db`（WAL） |
+| zod | ^4.6.7 | 查詢參數、AWS 報告 JSON 驗證 |
 
-- Web：Hono＋`@hono/node-server`，Hono JSX 伺服器端渲染。
-- 資料：Drizzle ORM＋better-sqlite3，SQLite 檔案 `data/app.db`。
-- 驗證：zod。
-- 前端：無框架、無前端 JavaScript、無前端 build；單一手寫 `public/style.css`。
-- 測試：Vitest；HTTP 以 Hono `app.request()` 測試。
-- 品質：ESLint（typescript-eslint）、Prettier。
-- GitHub：目前只有示範 client；規格指定的 `@octokit/rest` 尚未安裝。
+## 開發工具
 
-## 安裝與執行
+| 名稱 | 版本 | 角色 |
+|---|---|---|
+| vitest | ^5.1.2 | 測試（`vitest run`，`environment: node`） |
+| eslint／@eslint/js | ^10.17.0／^10.0.1 | Lint（flat config） |
+| typescript-eslint | ^8.75.0 | TS lint 規則 |
+| eslint-config-prettier | ^10.2.0 | 關掉與 Prettier 衝突的規則 |
+| globals | ^17.15.0 | Node 全域變數 |
+| prettier | ^3.10.3 | 格式化（`printWidth: 100`） |
+| @types/node、@types/better-sqlite3 | ^26.6.12、^9.6.0 | 型別 |
 
-```bash
-npm install
-cp .env.example .env    # 選擇性
-npm run dev             # 開 http://127.0.0.1:3000
-```
+## 外部執行檔（只在實驗掃描功能使用）
 
-- 主機與埠固定為 `127.0.0.1:3000`，不能用環境變數修改；埠被占用時印「127.0.0.1:3000 已被其他程式使用，請先關閉它」並結束（`src/server.ts:20-22`、`:112-120`）。
-- 第一次啟動自動建立 `data/` 與資料表，並載入 10 筆種子資料；終端機印「種子資料已載入：10 筆」「VulnTrack 已啟動：http://127.0.0.1:3000」（`src/logger.ts`）。
-- 重設資料：停止伺服器、刪除 `data/app.db*` 後重新啟動。
-- Ctrl+C 會關閉伺服器與資料庫連線。
+`git`、Claude Code CLI（`claude`）、`aws-agents-for-devsecops` plugin、AWS 認證；經 `execFile` 呼叫（`src/securityAgent/adapters.ts`），測試一律用假的實作。
 
-## 環境變數（`.env`）
+## 固定與禁止（project.md）
 
-`.env` 由 Node 內建 `process.loadEnvFile` 讀取，不存在時視為全部未設定；`.env` 已列入 `.gitignore`，範本是 `.env.example`。
-
-| 變數 | 格式 | 範本值 | 用途 |
-|---|---|---|---|
-| `GITHUB_TOKEN` | GitHub fine-grained personal access token（只授權示範 repo 的 Issues 讀寫、Pull requests 唯讀、Dependabot alerts 唯讀） | `dummy-token-for-skeleton` | 判斷 GitHub 是否已設定；正式 client 完成後用於呼叫 GitHub |
-| `GITHUB_REPO` | `owner/repo` | `your-account/juice-shop` | 目標 repo；示範警示網址也用它組成 |
-
-兩者都要有非空值才算已設定（`src/settings.ts:25-29`）。骨架階段不論 token 為何都用不連網的示範 client，所以複製範本後即可示範同步；沒有 `.env` 時按同步會顯示「尚未設定 GitHub token 或 repo」。
-
-## 測試與品質指令
-
-| 指令 | 內容 |
-|---|---|
-| `npm test` | `vitest run` |
-| `npm run test:watch` | `vitest` |
-| `npm run typecheck` | `tsc --noEmit`（等同 `npx tsc --noEmit`） |
-| `npm run lint`／`npm run lint:fix` | `eslint .`／`eslint . --fix` |
-| `npm run format`／`npm run format:check` | `prettier --write .`／`prettier --check .` |
-| `npm run check` | 依序 typecheck → lint → format:check → test |
-
-開 PR 前要求 `npm test`、`npx tsc --noEmit`、Prettier、ESLint 全部通過（`CLAUDE.md`）。本專案沒有 CI。
+- 固定：Hono + Hono JSX + 手寫 `public/style.css`、tsx、Drizzle + better-sqlite3、zod、`@octokit/rest`、Vitest。
+- 禁止：Express、NestJS、Next.js、Prisma、TypeORM、字串拼接 SQL、`any`、agent 框架、JWT／OAuth、Docker、yarn／pnpm、React／Vue、Vite／webpack。
+- 注意：`@octokit/rest` 目前尚未安裝（U9 未做），目前 GitHub 以示範 client 代替。
+- 沒有前端 JavaScript、前端 build 或 CSS 預處理器。

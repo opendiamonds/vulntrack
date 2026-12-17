@@ -1,93 +1,128 @@
 # 元件清單（Component Inventory）
 
-元件之間的呼叫關係圖見 `architecture.md`；外部套件見 `dependencies.md`。
+每個元件：職責、位置、依賴。模組間依賴圖見 `dependencies.md`。
 
 ### Server Bootstrap
 - 位置：`src/server.ts`
-- 職責：讀 `.env`、建設定與 GitHub client、開資料庫、建表、載入種子、組裝依賴、在 `127.0.0.1:3000` 監聽；任何一步失敗印繁中原因並以結束碼 1 結束；處理 SIGINT／SIGTERM。
-- 相依：App Assembly、Database Layer、DemoGitHubClient、Logger、VulnRegistry、SeedData、Settings and Clock、SourceCatalog、SkeletonSync。
+- 職責：`npm run dev` 進入點；讀 `.env`、建立設定／示範 client／logger、開資料庫、`ensureSchema`、載種子、組 `AppDeps`、只在 `127.0.0.1:3000` 監聽；任何一步失敗印繁中原因並以結束碼 1 結束；SIGINT／SIGTERM 關閉連線。
+- 依賴：App Assembly、Database Layer、DemoGitHubClient、Logger、VulnRegistry、SeedData、Settings and Clock、SourceCatalog、SkeletonSync。
 
 ### App Assembly
 - 位置：`src/app.ts`
-- 職責：`createApp(deps)`；套用安全標頭、500 錯誤頁、註冊路由、提供 `public/` 靜態檔。
-- 相依：Contracts、Web Layout、List Route、Sync Route。
+- 職責：`createApp(deps)`；全域 `secureHeaders`、`onError`（500 繁中頁，記 `app_error`）、依序 `registerList`、`registerSync`，最後 `serveStatic({ root: public })`。新路由在 `serveStatic` 之前加一行 `register(app, deps)`。
+- 依賴：Contracts、Web Layout、List Route、Sync Route。
 
 ### Contracts
 - 位置：`src/contracts/`（`app`、`domain`、`github`、`logger`、`notices`、`registry`、`result`、`settings`、`sources`、`sync`、`triage`）
-- 職責：領域列舉與中文對照、各元件介面、`Result` 型別與原因代碼、訊息代碼與文字、log 事件型別。
-- 相依：無（只有型別匯入與少量純函式）。
+- 職責：共用型別、列舉與中文對照（`Severity`、`TriState`、`Priority`、`VulnStatus`、`SourceCode`）、`Vulnerability`、`Result`、所有 port 介面、notice 代碼與訊息、`buildNoticeUrl`。
+- 依賴：無（只有型別匯入 better-sqlite3／drizzle）。
 
 ### Database Layer
-- 位置：`src/db/open.ts`、`src/db/ensureSchema.ts`、`src/db/schema/`
-- 職責：開啟 SQLite（檔案時啟用 WAL、建立 `data/` 目錄；測試用 `:memory:`），啟動時依 Drizzle schema 建表或補欄位，全部在一個 transaction 中。
-- 相依：Contracts；drizzle-orm、better-sqlite3。
+- 位置：`src/db/open.ts`、`src/db/ensureSchema.ts`、`src/db/schema/index.ts`、`src/db/schema/vulnerabilities.ts`
+- 職責：開連線（`:memory:` 或檔案，WAL、外鍵）；依 `registeredTables` 在 transaction 中 CREATE TABLE／ADD COLUMN／CREATE INDEX IF NOT EXISTS；`vulnerabilities` 表（17 欄，`(source, source_key)` 唯一索引與 4 個索引）。目前只登記一張表。
+- 依賴：drizzle-orm、better-sqlite3、Contracts。
 
 ### TriageRules
 - 位置：`src/triage/triageRules.ts`
-- 職責：計算優先級 P1～P4 或待分級，以及修補期限（3／14／60／180 天）。純函式。
-- 相依：Contracts、`src/dates.ts`。
+- 職責：純函式 `computePriority`（BR1.1～BR1.5）、`computeDueDate`（P1 3、P2 14、P3 60、P4 180 天）。
+- 依賴：Contracts、`src/dates.ts`。
 
 ### VulnRegistry
 - 位置：`src/registry/vulnRegistry.ts`
-- 職責：漏洞資料表唯一讀寫元件；新增時驗證必填、日期、來源與初始狀態，並以 TriageRules 算好優先級與期限；列表排序；來源去重查詢。
-- 相依：Contracts、Database Layer、TriageRules、`src/dates.ts`。
+- 職責：唯一讀寫 `vulnerabilities` 的元件；`create` 驗證必填、日期、來源、初始狀態並重算優先級與期限；`list` 依優先級（待分級最後）、期限、id 排序，目前忽略篩選與分頁；`isEmpty`；`existsBySourceKey`。
+- 依賴：Database Layer、TriageRules、SourceCatalog、Contracts。
 
 ### SeedData
 - 位置：`src/seed/seedData.ts`
-- 職責：資料庫為空時寫入 10 筆虛構手動漏洞，發現日以今天往前推。
-- 相依：VulnRegistry、`src/dates.ts`。
+- 職責：空資料庫時寫入 10 筆虛構手動漏洞（發現日 = 今天 − N 天），已有資料不動。
+- 依賴：VulnRegistry、`src/dates.ts`。
 
 ### SourceCatalog
 - 位置：`src/sources/sourceCatalog.ts`
-- 職責：三種來源（手動、Dependabot、AWS Security Agent）的顯示名稱、能否手動新增、匯入時缺哪些分級欄位。
-- 相依：Contracts。
+- 職責：`manual`（手動）、`dependabot`、`aws_security_agent` 三種來源的顯示名稱、可否手動新增、匯入時缺的分級欄位。
+- 依賴：Contracts。
 
 ### SkeletonSync
 - 位置：`src/sync/skeletonSync.ts`
-- 職責：骨架版 GitHub 同步；未設定時不呼叫 client；讀取失敗不寫入；只匯入第一則 Dependabot 警示並去重。
-- 相依：Contracts、Settings and Clock、DemoGitHubClient（經介面）、VulnRegistry、Logger。
+- 職責：`GitHubSync` 骨架版；檢查設定 → 讀 Dependabot 警示 → 只匯入第一則（以 URL 去重）→ 記 `synced`／`sync_failed`；`mapDependabotAlert`。
+- 依賴：Settings and Clock、DemoGitHubClient（經 `GitHubClient` 介面）、VulnRegistry、Logger。
 
 ### DemoGitHubClient
 - 位置：`src/github/demoGitHubClient.ts`
-- 職責：不連網的示範 `GitHubClient`，回傳 3 則虛構 Dependabot 警示；其他方法回固定值。
-- 相依：Contracts。
+- 職責：不連網的示範 client，三則虛構 Dependabot 警示；其他方法回空或固定值。
+- 依賴：Contracts。
 
 ### Settings and Clock
-- 位置：`src/settings.ts`、`src/config.ts`
-- 職責：判斷 GitHub 是否已設定（不保存 token）、AWS Security Agent 帳號名稱與是否為佔位值；系統 Clock 與測試用固定 Clock。
-- 相依：Contracts、`src/dates.ts`。
+- 位置：`src/settings.ts`、`src/config.ts`、`src/dates.ts`
+- 職責：`createSettings`（只保留「是否已設定」布林，不存 token）、`systemClock`、`fixedClock`；AWS Security Agent 帳號名稱佔位值；日曆日運算 `isIsoDate`、`addDays`、`compareDates`、`localDateOf`。
+- 依賴：Contracts。
 
 ### Logger
 - 位置：`src/logger.ts`
-- 職責：把固定欄位的 log 事件轉成一行繁中訊息輸出到終端機。
-- 相依：Contracts。
+- 職責：`formatLogEvent` 以窮舉 switch 把 `LogEvent` 轉成繁中一行；`createConsoleLogger`（error 走 stderr）。
+- 依賴：Contracts。
 
 ### Web Layout
-- 位置：`src/web/layout.tsx`、`src/web/paths.ts`
-- 職責：共同版面（跳到主要內容、頁首、導覽、主體容器）、訊息區（成功／需要注意／錯誤）、500 錯誤頁、相對網址前綴。導覽目前只有一項「漏洞列表」，`NavItem = "list"`（`layout.tsx:18`、`:51-57`）決定哪一項帶 `aria-current="page"`。
-- 相依：hono/jsx、hono/html。
+- 位置：`src/web/layout.tsx`、`src/web/paths.ts`、`src/web/listQuery.ts`
+- 職責：`Layout`（頁首、主要導覽、跳到主要內容；`NavItem = "list"` 只有一項）、`NoticeArea`（success／warning／error，role status／alert）、`renderErrorPage`、`renderDocument`；`rootPrefix` 相對前綴；列表查詢參數 zod schema。
+- 依賴：hono/jsx、hono/html、zod、Contracts。
 
 ### List Route
-- 位置：`src/web/routes/list.tsx`、`src/web/listQuery.ts`
-- 職責：`GET /` 漏洞列表；查詢參數驗證、訊息種類判斷、表格與空狀態渲染。
-- 相依：Contracts、Web Layout、VulnRegistry、SourceCatalog、Settings and Clock；zod。
+- 位置：`src/web/routes/list.tsx`
+- 職責：`GET /` 漏洞列表（8 欄、標題 80 字截斷、空狀態、同步按鈕表單）；`noticeTone`。
+- 依賴：Web Layout、VulnRegistry、SourceCatalog、Contracts。
 
 ### Sync Route
 - 位置：`src/web/routes/sync.ts`
-- 職責：`POST /sync`；呼叫 GitHubSync，依結果 303 重導並帶訊息代碼。
-- 相依：Contracts、SkeletonSync（經介面）。
+- 職責：`POST /sync` → `deps.sync.run` → 303；`syncRedirectUrl`。
+- 依賴：SkeletonSync（經 `GitHubSync`）、Contracts。
 
 ### Stylesheet
-- 位置：`public/style.css`
-- 職責：全站樣式；色碼集中在 `:root`、優先級彩色標籤、訊息區三色、表格捲動卡片、焦點外框、640px 以下窄螢幕樣式；不載入外部字型或資源。
-- 相依：無。
+- 位置：`public/style.css`（403 行）
+- 職責：唯一樣式表；色彩變數、頁首／導覽、`.card`、`.page-heading`、`.button-primary`、`.notice-*`、`.vuln-table`、`.priority-p1..p4/untriaged`、`.empty-state`、640px 窄螢幕。
+- 依賴：無。
 
-### Security Agent Module
-- 位置：`src/securityAgent/`（`targetUrl`、`report`、`mapping`、`importer`、`scanService`、`codeReviewRegistry`、`ports`、`types`、`adapters`）
-- 職責：AWS Security Agent 掃描的領域邏輯——目標 GitHub URL 白名單驗證、報告解析（zod，1 MB 上限）、finding 對應與去重、匯入為待分級漏洞並留掃描紀錄、單一併行與逾時的掃描流程；`adapters.ts` 以 `execFile` 參數陣列呼叫 git／Claude Code。importer 與 codeReviewRegistry 目前只有記憶體實作。
-- 相依：自身的 ports；尚未註冊進 App Assembly／`AppDeps`，也未使用 `VulnRegistry` 介面型別。本次只略讀檔頭。
+### Target URL Validation
+- 位置：`src/securityAgent/targetUrl.ts`
+- 職責：只接受 `https://github.com/<owner>/<repo>` 且 owner 在白名單；`repoKey`、`parseAllowedOwners`、繁中錯誤訊息。
+- 依賴：無。
+
+### Report Parser
+- 位置：`src/securityAgent/report.ts`
+- 職責：`parseReport`（1 MB → JSON → zod，選擇性欄位寬鬆）、`readReportUpload`（表單 Blob，先判 size）、`reportErrorMessage`。
+- 依賴：zod。
+
+### Finding Mapping
+- 位置：`src/securityAgent/mapping.ts`、`src/securityAgent/types.ts`
+- 職責：finding → `VulnImportCandidate`（只取 ACTIVE、缺 findingId 計數、報告內去重、標題 200 字、說明 4000 字）；嚴重度對應、摘要計數、依既有鍵分組；掃描結果型別與失敗類別。
+- 依賴：Report Parser、Target URL Validation。
+
+### Scan Importer
+- 位置：`src/securityAgent/importer.ts`
+- 職責：`ScanRecord`、`ScanImportStore` 介面、`importScanResult`（失敗只留紀錄，成功時去重並單一交易寫入）、`InMemoryScanImportStore`。尚無 Drizzle 實作。
+- 依賴：Finding Mapping、Target URL Validation。
+
+### Scan Service
+- 位置：`src/securityAgent/scanService.ts`
+- 職責：`ScanService.start`（啟用與設定檢查、同時只跑一個、背景執行、60 分鐘逾時）、`upload`、`recover`；所有失敗轉成原因類別與繁中訊息；log 只四個欄位。
+- 依賴：Scan Importer、Finding Mapping、Report Parser、Target URL Validation、Code Review Registry、Scan Adapters（經 ports）。
+
+### Scan Adapters
+- 位置：`src/securityAgent/adapters.ts`、`src/securityAgent/ports.ts`
+- 職責：`GitCloner`（`execFile git clone --depth 1`，移除 GitHub token）、`FsScanWorkspace`（`data/scans/<scanId>/`，realpath 檢查後才刪）、`ClaudeCodeRunner`（移除不受信任的 agent 設定檔、預寫 plugin 設定、受限工具清單、解析輸出與失敗標記）；port 介面與 `ScanStepError`。
+- 依賴：node:child_process、node:fs、Code Review Registry、Report Parser。
+
+### Code Review Registry
+- 位置：`src/securityAgent/codeReviewRegistry.ts`
+- 職責：目標 repo → AWS code review 編號對應的介面與記憶體實作；編號格式驗證。
+- 依賴：Report Parser。
+
+### Dev Scripts
+- 位置：`scripts/scan-once.ts`
+- 職責：手動以真實 git／Claude Code 跑一次掃描，結果寫 `data/scans/last-run.json`；不在 `npm test` 中，但納入型別檢查。
+- 依賴：Scan Service、Scan Adapters、Scan Importer、Code Review Registry、Target URL Validation。
 
 ### Test Support
-- 位置：`test/fakes/`、`test/helpers/`、`test/fixtures/`
-- 職責：假 GitHub client（可設定回傳與記錄呼叫）、假 logger、記憶體資料庫、Security Agent 報告範例；`createTestApp(options)`（`test/helpers/createTestApp.ts:36-60`）組出固定日期（2026-12-14）測試 app，預設載入 10 筆種子，`seed: false` 得空資料庫，`wrapRegistry` 可替換登錄方法（例如 throw 以測 500）。
-- 相依：App Assembly、Database Layer、VulnRegistry、SeedData、Settings and Clock、SourceCatalog、SkeletonSync。
+- 位置：`test/helpers/createTestApp.ts`、`test/helpers/createTestDb.ts`、`test/fakes/fakeGitHubClient.ts`、`test/fakes/fakeLogger.ts`、`test/fixtures/security-agent/`
+- 職責：記憶體 SQLite（經同一個 `ensureSchema`）、固定今天 `2026-12-14`、可設定回應並計次的假 GitHub client、收集事件的假 logger、`wrapRegistry` 注入錯誤；AWS 報告範例 JSON。
+- 依賴：App Assembly、Database Layer、VulnRegistry、SeedData、SkeletonSync、Settings and Clock。

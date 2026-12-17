@@ -16,6 +16,12 @@ export function formatLogEvent(event: LogEvent): string {
       return `同步失敗：${event.reason}`;
     case "app_error":
       return `程式錯誤：${event.errorName}（${event.path}）`;
+    case "soc_uploaded":
+      return `SOC 通報已上傳：內部編號 ${event.reportInternalId}，項目 ${event.advisories} 則`;
+    case "soc_duplicate":
+      return `SOC 通報重複上傳：沿用內部編號 ${event.reportInternalId}`;
+    case "soc_rejected":
+      return `SOC 通報上傳被拒：${event.reason}`;
     case "scan_finished":
       return `掃描 ${event.scanId}（${event.targetRepo}）：${event.status}${
         event.reason === null ? "" : `，原因 ${event.reason}`

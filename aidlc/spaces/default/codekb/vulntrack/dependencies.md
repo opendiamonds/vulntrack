@@ -1,61 +1,72 @@
-# 相依關係（Dependencies）
+# 依賴關係（Dependencies）
 
-## 外部相依（`package.json`）
+## 外部依賴（直接使用處）
 
-版本為 `package.json` 宣告的範圍；鎖定檔未開啟核對。
+版本見 `technology-stack.md`。
 
-### 執行期
+| 套件 | 使用的檔案 |
+|---|---|
+| hono | `src/app.ts`、`src/web/layout.tsx`、`src/web/routes/*`、`test/helpers/createTestApp.ts` |
+| @hono/node-server | `src/server.ts`（`serve`）、`src/app.ts`（`serveStatic`） |
+| drizzle-orm | `src/db/*`、`src/registry/vulnRegistry.ts`、`src/contracts/app.ts`（型別）、`test/db/ensureSchema.test.ts` |
+| better-sqlite3 | `src/db/open.ts`、`src/contracts/app.ts`（型別） |
+| zod | `src/web/listQuery.ts`、`src/securityAgent/report.ts` |
+| node:child_process、node:fs/promises、node:path、node:crypto | `src/securityAgent/adapters.ts`、`scanService.ts`、`scripts/scan-once.ts`、`src/db/open.ts` |
 
-| 套件 | 版本 | 用途 | 使用處 |
-|---|---|---|---|
-| `hono` | ^5.0.3 | Web 框架、JSX、`secureHeaders`、`routePath`、`html` | `src/app.ts`、`src/web/` |
-| `@hono/node-server` | ^2.1.12 | Node HTTP 伺服器、`serveStatic` | `src/server.ts`、`src/app.ts` |
-| `drizzle-orm` | ^0.45.4 | ORM／查詢產生器、schema 定義 | `src/db/`、`src/registry/` |
-| `better-sqlite3` | ^13.2.0 | SQLite 驅動 | `src/db/open.ts` |
-| `zod` | ^4.6.7 | 查詢參數驗證（每欄 `.catch(undefined)`）、Security Agent 報告驗證 | `src/web/listQuery.ts`、`src/securityAgent/report.ts` |
+## 內部模組依賴
 
-### 開發
-
-| 套件 | 版本 | 用途 |
-|---|---|---|
-| `typescript` | ^6.0.3 | 型別檢查 |
-| `tsx` | ^4.23.16 | 直接執行 TypeScript |
-| `vitest` | ^5.1.2 | 測試 |
-| `eslint` | ^10.17.0 | lint |
-| `@eslint/js` | ^10.0.1 | ESLint recommended 規則 |
-| `typescript-eslint` | ^8.75.0 | TypeScript lint 規則 |
-| `eslint-config-prettier` | ^10.2.0 | 關閉與 Prettier 衝突的規則 |
-| `globals` | ^17.15.0 | Node 全域變數宣告 |
-| `prettier` | ^3.10.3 | 格式化 |
-| `@types/node` | ^26.6.12 | Node 型別 |
-| `@types/better-sqlite3` | ^9.6.0 | better-sqlite3 型別 |
-
-### 外部服務
-
-- GitHub REST API：介面已定義（`src/contracts/github.ts`），但目前沒有實作會呼叫它；示範 client 不連網。
-- 本機外部程式（實驗功能，尚未接線）：`src/securityAgent/adapters.ts` 以子程序呼叫 git 與 Claude Code CLI（經 AWS Security Agent plugin）；測試一律注入假實作。
-- 沒有其他網路服務、雲端服務或網路字型。
-
-## 內部模組相依
-
+```mermaid
+flowchart LR
+  server[server.ts] --> app[app.ts]
+  server --> db[db/]
+  server --> registry[registry/]
+  server --> seed[seed/]
+  server --> sync[sync/]
+  server --> github[github/]
+  server --> settings[settings.ts]
+  server --> logger[logger.ts]
+  server --> sources[sources/]
+  app --> routes[web/routes/]
+  app --> layout[web/layout.tsx]
+  routes --> layout
+  routes --> listQuery[web/listQuery.ts]
+  routes --> paths[web/paths.ts]
+  layout --> paths
+  registry --> db
+  registry --> triage[triage/]
+  registry --> dates[dates.ts]
+  triage --> dates
+  seed --> dates
+  sync --> dates
+  settings --> config[config.ts]
+  settings --> dates
+  contracts[contracts/]
+  app --> contracts
+  registry --> contracts
+  sync --> contracts
+  routes --> contracts
+  sa_scan[securityAgent/scanService] --> sa_imp[securityAgent/importer]
+  sa_scan --> sa_map[securityAgent/mapping]
+  sa_scan --> sa_rep[securityAgent/report]
+  sa_scan --> sa_url[securityAgent/targetUrl]
+  sa_scan --> sa_ports[securityAgent/ports]
+  sa_scan --> sa_crr[securityAgent/codeReviewRegistry]
+  sa_imp --> sa_map
+  sa_map --> sa_rep
+  sa_map --> sa_url
+  sa_adp[securityAgent/adapters] --> sa_ports
+  sa_adp --> sa_crr
+  sa_adp --> sa_rep
+  sa_crr --> sa_rep
+  script[scripts/scan-once.ts] --> sa_scan
+  script --> sa_adp
 ```
-server.ts      → app, db/open, db/ensureSchema, github/demoGitHubClient, logger,
-                 registry/vulnRegistry, seed/seedData, settings, sources/sourceCatalog, sync/skeletonSync
-app.ts         → contracts/app, web/layout, web/routes/list, web/routes/sync
-web/routes/list.tsx → contracts/{app,domain,notices,sources}, web/layout, web/listQuery, web/paths
-web/routes/sync.ts  → contracts/{app,notices,result,sync}
-web/layout.tsx → web/paths
-web/listQuery.ts → contracts/notices
-sync/skeletonSync.ts → contracts/{domain,github,logger,registry,result,settings,sync}, dates
-registry/vulnRegistry.ts → contracts/{app,domain,registry,result,sources}, dates, db/schema, triage/triageRules
-seed/seedData.ts → contracts/{domain,registry}, dates
-triage/triageRules.ts → contracts/{domain,triage}, dates
-settings.ts    → contracts/{settings,result}, config, dates
-db/ensureSchema.ts → contracts/app, db/schema
-db/open.ts     → contracts/app
-github/demoGitHubClient.ts → contracts/{github,result}
-logger.ts      → contracts/logger
-securityAgent/* → 模組內部（ports、types、targetUrl、report、mapping…，以 .js 副檔名匯入）；不被 app.ts／server.ts 匯入
-```
 
-沒有循環 import（`src/securityAgent/types.ts` 檔頭說明 ScanService 與 importer 之間刻意避免型別循環）。`src/contracts/` 只被依賴、不依賴實作模組。
+文字版：`server.ts` 是唯一組裝所有核心模組的地方；`app.ts` 只依賴路由、版面與 contracts。`registry/` 依賴 `db/`、`triage/`、`dates.ts`；所有核心模組都依賴 `contracts/`（只含型別與少量純函式，自身不依賴其他內部模組）。`src/securityAgent/` 自成一群，不匯入任何核心模組，核心也不匯入它；唯一使用者是 `scripts/scan-once.ts`。
+
+- 循環依賴：未發現。`securityAgent/types.ts` 只做型別匯入（`mapping`、`targetUrl`），檔頭註明避免循環。
+- 測試依賴：`test/helpers/createTestApp.ts` 依賴 app、registry、seed、settings、sources、sync 與兩個 fakes。
+
+## Issue #18 會新增的依賴（預期）
+
+`web/routes/soc.tsx` → `layout`、`paths`、`contracts`、新的 SOC 解析與 `soc/inventory.ts`、`registry`（讀未關閉漏洞）；`db/schema/index.ts` → `db/schema/socReports.ts`；`contracts/app.ts` 的 `AppDeps` 新增 SOC store 欄位。不需新增外部套件（multipart 以 Hono 內建處理、驗證用 zod）。
