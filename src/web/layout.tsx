@@ -15,7 +15,7 @@ export function renderDocument(page: Child) {
 }
 
 /** 導覽列中可標示為「目前頁面」的項目；其他頁面由負責的 Unit 加進來（soc：Issue #18 FR1）。 */
-export type NavItem = "list" | "scans" | "soc" | "systems";
+export type NavItem = "list" | "scans" | "soc" | "systems" | "agent";
 
 export function Layout({
   title,
@@ -78,6 +78,16 @@ export function Layout({
                     aria-current={current === "systems" ? "page" : undefined}
                   >
                     受影響系統
+                  </a>
+                </li>
+                <li>
+                  {/* 261217-analysis-agent FR1.2：啟用與否都顯示 */}
+                  <a
+                    href={`${prefix}agent`}
+                    aria-current={current === "agent" ? "page" : undefined}
+                    data-testid="nav-agent"
+                  >
+                    漏洞分析代理
                   </a>
                 </li>
               </ul>

@@ -5,6 +5,12 @@
  * 終端機訊息不含 token、個資或匯入內容（NFR9.2）。
  */
 import { serve } from "@hono/node-server";
+import {
+  createClaudeCodeAnalysisRunner,
+  createFsAgentWorkspace,
+  nodeExec,
+} from "./analysisAgent/claudeCodeRunner";
+import { createAnalysisAgentWeb } from "./analysisAgent/web/createAnalysisAgentWeb";
 import { createApp } from "./app";
 import type { AppDatabase, AppDeps } from "./contracts/app";
 import { ensureSchema, SchemaUpgradeError } from "./db/ensureSchema";
@@ -59,7 +65,12 @@ function main(): void {
   // 同一份 { token, repo } 分別交給 createSettings 與 GitHubClient 的建立函式（NFR3.2）。
   const token = process.env.GITHUB_TOKEN;
   const repo = process.env.GITHUB_REPO;
-  const settings = createSettings({ token, repo });
+  // 漏洞分析代理只有值為 "true" 時啟用（261217-analysis-agent FR1.1）。
+  const settings = createSettings({
+    token,
+    repo,
+    analysisAgentEnabled: process.env.ANALYSIS_AGENT_ENABLED === "true",
+  });
   // U9 合併後改成 Octokit client（只改這一行）。
   const githubClient = createDemoGitHubClient({ token, repo });
   const logger = createConsoleLogger();
@@ -106,6 +117,18 @@ function main(): void {
     if (count > 0) logger.info({ event: "scans_interrupted", count });
   });
 
+  // 關閉時 runner 不會被呼叫；開啟時以本機 claude 回答（261217-analysis-agent FR4）。
+  const analysisAgent = createAnalysisAgentWeb({
+    settings,
+    runner: createClaudeCodeAnalysisRunner({
+      exec: nodeExec,
+      workspace: createFsAgentWorkspace(),
+    }),
+    registry,
+    clock,
+    logger,
+  });
+
   const deps: AppDeps = {
     db,
     clock,
@@ -117,6 +140,7 @@ function main(): void {
     logger,
     socReports: createSocReportStore({ db, now: () => new Date() }),
     scans: scanWeb.deps,
+    analysisAgent,
   };
   const app = createApp(deps);
 

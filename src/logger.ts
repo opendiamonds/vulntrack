@@ -28,6 +28,12 @@ export function formatLogEvent(event: LogEvent): string {
       }`;
     case "scans_interrupted":
       return `上次未結束的掃描已標為中斷：${event.count} 筆`;
+    case "agent_question_finished":
+      return `漏洞分析代理問題 ${event.questionId}：${event.status}${
+        event.failure === null ? "" : `，原因 ${event.failure}`
+      }（${event.durationMs} ms）`;
+    case "agent_workspace_cleanup_failed":
+      return `漏洞分析代理問題 ${event.questionId}：暫存目錄刪除失敗`;
   }
 }
 

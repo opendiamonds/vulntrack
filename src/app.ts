@@ -8,6 +8,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
+import { register as registerAnalysisAgent } from "./analysisAgent/web/routes";
 import type { AppDeps } from "./contracts/app";
 import { register as registerScans } from "./securityAgent/web/routes";
 import { renderErrorPage, renderNotFoundPage } from "./web/layout";
@@ -58,6 +59,8 @@ export function createApp(deps: AppDeps): Hono {
   registerSoc(app, deps);
   registerScans(app, deps);
   registerDetail(app, deps);
+  // 漏洞分析代理（261217-analysis-agent NFR5）：在萬用 404 與 serveStatic 之前。
+  registerAnalysisAgent(app, deps);
 
   // 路由順序（U3：NFR1.12、security-design.md 第 3 節）：萬用 404 路由也會接走 /vulns/:id 本身。
   // U6／U7／U13 的 `/vulns/:id` 路由註冊在這一行之前；U7 的 `/vulns/new` 註冊在 `registerDetail` 之前。
