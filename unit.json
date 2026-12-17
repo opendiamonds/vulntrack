@@ -9,5 +9,44 @@
   "nonce": "03f3ad42-664e-4e7c-ac82-ee10580cf747",
   "base_oid": "68ef836ed98abf508cf2adce9befd64a4ec047d9",
   "integration_ref": "refs/remotes/origin/main",
-  "predecessor_oid": null
+  "predecessor_oid": "915086875634a04eaace7143b4448f39b776277c",
+  "result": {
+    "by": "Workshop Participant",
+    "repos": [
+      {
+        "repo": ".",
+        "branch": "u3-detail-and-404",
+        "base": "68ef836ed98abf508cf2adce9befd64a4ec047d9",
+        "heads": [
+          "5cb7c2c34c49b62ac387e741e90aa2abd4f94ded"
+        ],
+        "paths": {
+          "public/style.css": "4885a48c55ef17a0655a730a55c9371d51c09e0a",
+          "src/app.ts": "274d9914a84e1a6e081aaa95387b169d876e2f1c",
+          "src/contracts/registry.ts": "5c65c4b660e2def88880fce2a967f17cbae480d2",
+          "src/registry/vulnRegistry.ts": "d01f411c9b8a82c1fca9697edf3ee16f49ace2c6",
+          "src/web/externalLink.tsx": "b10cf7b0457fdbff77d7a9c9846a29e0e4c6f4fa",
+          "src/web/notFoundPage.tsx": "e4138bdca4b303b5984cc8d99bf0f72882be2fca",
+          "src/web/routes/detail.tsx": "359b69bfb03e94f87ccb764dfff96128db9efc46",
+          "src/web/routes/vulnNotFound.tsx": "f8b928133c4bb560a08c11de0d6881e3e079f5cc",
+          "src/web/vulnId.ts": "b2c0442fdf58eea6a7cafe7317de24d456e4a130",
+          "test/registry/vulnRegistry.test.ts": "880add4e6fef072d521b7aa7895927c10d17f157",
+          "test/web/detail.test.ts": "9d155ecc7064c00697131a3f6907d5329e35fd09",
+          "test/web/vulnId.test.ts": "d3bb2ff33f2b163542b9f4c7e3f9f689cb9768b4"
+        },
+        "patch_id": "8468d5e6f60b5e0f5fceee50b35b1f58ada8c05b"
+      }
+    ],
+    "outputs": [
+      "construction/u3-detail-and-404/code-generation/code-generation-plan.md",
+      "construction/u3-detail-and-404/code-generation/code-summary.md",
+      "construction/u3-detail-and-404/code-generation/traceability.json",
+      "construction/u3-detail-and-404/code-generation/unit-test-instructions.md",
+      "construction/u3-detail-and-404/nfr-design/performance-design.md",
+      "construction/u3-detail-and-404/nfr-design/security-design.md",
+      "construction/u3-detail-and-404/nfr-requirements/performance-requirements.md",
+      "construction/u3-detail-and-404/nfr-requirements/security-requirements.md",
+      "construction/u3-detail-and-404/nfr-requirements/traceability.json"
+    ]
+  }
 }
