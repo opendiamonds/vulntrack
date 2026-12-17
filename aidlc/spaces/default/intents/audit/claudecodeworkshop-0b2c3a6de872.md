@@ -23,3 +23,14 @@
 **Context**: 261217-vuln-trends > .aidlc-engine > pr-body.md
 
 ---
+
+## State Transition Blocked
+**Timestamp**: 2026-12-17T06:02:23Z
+**Event**: STATE_TRANSITION_BLOCKED
+**Guard**: state-transition-guard
+**Reason**: delegated-lifecycle
+**Tool**: Bash
+**Target**: dynamic executable beyond guard inspection
+**Session**: ef544c7b-7438-4432-a791-6ada3ef8f528
+
+---
