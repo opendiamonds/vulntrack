@@ -9,5 +9,38 @@
   "nonce": "198f2ca9-f44a-4570-b8c2-87cc91148782",
   "base_oid": "68ef836ed98abf508cf2adce9befd64a4ec047d9",
   "integration_ref": "refs/remotes/origin/main",
-  "predecessor_oid": null
+  "predecessor_oid": "69002572ffe3c55ccc27c4c98634468e8c196c3e",
+  "result": {
+    "by": "Workshop Participant",
+    "repos": [
+      {
+        "repo": ".",
+        "branch": "u2-shared-layout",
+        "base": "68ef836ed98abf508cf2adce9befd64a4ec047d9",
+        "heads": [
+          "ac42e516ff68048f0814a3d030a8a44431c12138"
+        ],
+        "paths": {
+          "public/style.css": "acad46f818ffe5cb81c3518dcc9cb2ccc63164c0",
+          "src/web/components.tsx": "bbba741ebc31aef34679e951fb4f38a7cb5039e0",
+          "src/web/layout.tsx": "4b88016a2bc5278bc29ee7e2896e4a834d6ae8a0",
+          "src/web/routes/list.tsx": "ab9aaafafebced56c77c27931f2e2ae75c76dd6c",
+          "test/web/components.test.ts": "2c3d60bea3bdeb1591dd308a01331e5205078650",
+          "test/web/styles.test.ts": "9e09d80582badf385d836ccc678994308df82e0d"
+        },
+        "patch_id": "4107ebc1719959c2e04d902ff25c5d9a687c31a4"
+      }
+    ],
+    "outputs": [
+      "construction/u2-shared-layout/code-generation/code-generation-plan.md",
+      "construction/u2-shared-layout/code-generation/code-summary.md",
+      "construction/u2-shared-layout/code-generation/traceability.json",
+      "construction/u2-shared-layout/code-generation/unit-test-instructions.md",
+      "construction/u2-shared-layout/nfr-design/performance-design.md",
+      "construction/u2-shared-layout/nfr-design/security-design.md",
+      "construction/u2-shared-layout/nfr-requirements/performance-requirements.md",
+      "construction/u2-shared-layout/nfr-requirements/security-requirements.md",
+      "construction/u2-shared-layout/nfr-requirements/traceability.json"
+    ]
+  }
 }
