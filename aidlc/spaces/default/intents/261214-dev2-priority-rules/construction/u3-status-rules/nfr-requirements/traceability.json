@@ -1,0 +1,11 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-status-rules",
+  "upstream_ids": ["NFR1", "NFR2", "NFR7", "NFR8"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.1, NFR1.2, NFR1.3, NFR1.4" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1, NFR2.2, NFR2.3, NFR2.4" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.1" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.1, NFR8.2" }
+  ]
+}

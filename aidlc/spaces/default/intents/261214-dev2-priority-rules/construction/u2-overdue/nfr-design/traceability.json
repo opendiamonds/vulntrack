@@ -1,0 +1,56 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-overdue",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR7.1",
+    "NFR8.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "security-design.md §1 可測試性：純函式，today 由參數傳入"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "security-design.md §4 驗收條件的測試清單"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "security-design.md §1 介面只新增；§4 既有測試保持通過"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "security-design.md §1 型別安全：VulnStatus 聯集與 ReadonlySet"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "security-design.md §2 先驗證、後比較"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "security-design.md §1 錯誤訊息與不寫 log；§5 審查清單"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "security-design.md §1 來源中立：OverdueInput 不含 source"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "security-design.md §5 審查清單；ESLint"
+    }
+  ]
+}
