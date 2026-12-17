@@ -40,7 +40,10 @@ export function noticeTone(code: NoticeCode | undefined): NoticeTone {
       return "warning";
     case "sync_error":
       return "error";
+    // created、updated（Issue #12）只在詳細頁顯示；列表頁的訊息為空、本來就不顯示。
     case "sync":
+    case "created":
+    case "updated":
     case undefined:
       return "success";
   }

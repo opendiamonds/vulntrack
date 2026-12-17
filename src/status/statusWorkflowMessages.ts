@@ -15,7 +15,8 @@ export const statusWorkflowMessages = {
   reason_required: "請填寫理由",
   p1_cannot_accept_risk: "P1 漏洞不允許接受風險",
   untriaged_cannot_accept_risk: "待分級的漏洞要先補齊分級欄位，才能接受風險",
-  // checkEdit（#9）的代碼，U3 不產生；先放暫定訊息，#9 可調整（Q7）。
-  accepted_risk_edit_would_be_p1: "接受風險的漏洞編輯後會變成 P1",
-  cannot_revert_to_unknown: "已判斷的欄位不能改回未判斷",
+  // checkEdit 的代碼（Issue #12：AC6.2.4、AC2.3.5、FR4.2）。closed_locked 與改狀態共用，
+  // 編輯頁另用表單訊息「已關閉的漏洞不能編輯」。
+  accepted_risk_edit_would_be_p1: "P1 漏洞不允許接受風險，請先重新開啟",
+  cannot_revert_to_unknown: "已修復或接受風險的漏洞不能改回未判斷",
 } as const satisfies Record<StatusWorkflowReason, string>;

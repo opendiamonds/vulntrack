@@ -810,6 +810,23 @@ summary:focus-visible {
     width: 100%;
   }
 
+  /* 新增／編輯表單（Issue #12）：欄位單欄、按鈕全寬（design-system-mapping 響應式）。 */
+  .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .form-actions .button-primary,
+  .form-cancel {
+    width: 100%;
+    justify-content: center;
+  }
+
   /* 聊天畫面（261217-agent-chat FR1）：泡泡可用滿寬，輸入列改為上下排列。 */
   .chat-bubble {
     max-width: 100%;
@@ -887,4 +904,156 @@ summary:focus-visible {
 
 .trends-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+/*
+ * 新增與編輯漏洞表單（261217-dev2-vuln-forms，Issue #12：FR5.3、FR5.4、NFR5；design-system-mapping.md）。
+ * 只新增 form- 開頭的類別，不改既有類別；錯誤同時用 ✕ 與文字表示，不只靠顏色。
+ */
+.form-card {
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+.form-field {
+  margin: 0 0 1.25rem;
+}
+
+.form-field label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.form-field input {
+  width: 100%;
+  max-width: 40rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.form-field input:focus-visible,
+.form-choice input:focus-visible,
+.form-cancel:focus-visible,
+.form-summary a:focus-visible,
+.form-edit-button:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.form-hint {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.form-error {
+  margin: 0.25rem 0;
+  color: var(--color-error-text);
+  font-weight: 700;
+}
+
+.form-field input.form-field--invalid,
+fieldset.form-field--invalid {
+  border: 2px solid var(--color-error-bar);
+}
+
+.form-summary {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem 0.75rem 1.25rem;
+  border: 1px solid var(--color-error-bar);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.form-summary h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.form-summary ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.form-summary a {
+  color: var(--color-error-text);
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.form-choice-group {
+  margin: 0 0 1.25rem;
+  padding: 0.5rem 1rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.form-choice-group legend {
+  padding: 0 0.25rem;
+  font-weight: 700;
+}
+
+.form-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  margin-right: 1.25rem;
+}
+
+.form-readonly {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.form-readonly dt {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.form-readonly dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+}
+
+.form-cancel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
+}
+
+.form-edit-row {
+  margin: 0.75rem 0 0;
+}
+
+.form-edit-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.form-edit-button:hover {
+  color: var(--color-text-inverse);
 }

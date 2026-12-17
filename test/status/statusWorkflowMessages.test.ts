@@ -42,6 +42,9 @@ describe("statusWorkflowMessages", () => {
     ["closed_locked", "已關閉的漏洞不能再變更狀態"],
     ["status_unchanged", "狀態沒有改變"],
     ["p1_cannot_accept_risk", "P1 漏洞不允許接受風險"],
+    // checkEdit 的定案文字（Issue #12：AC6.2.4、AC2.3.5、FR4.2；契約審查 R-05）。
+    ["accepted_risk_edit_would_be_p1", "P1 漏洞不允許接受風險，請先重新開啟"],
+    ["cannot_revert_to_unknown", "已修復或接受風險的漏洞不能改回未判斷"],
   ])("%s 的訊息為「%s」", (reason, message) => {
     expect(statusWorkflowMessages[reason]).toBe(message);
   });

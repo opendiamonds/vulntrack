@@ -1,0 +1,9 @@
+{
+  "stage": "units-generation",
+  "upstream_ids": ["US6.1", "US6.2", "US2.3"],
+  "coverage": [
+    { "id": "US6.1", "status": "OK", "target": "U1" },
+    { "id": "US6.2", "status": "OK", "target": "U1" },
+    { "id": "US2.3", "status": "OK", "target": "U1" }
+  ]
+}
