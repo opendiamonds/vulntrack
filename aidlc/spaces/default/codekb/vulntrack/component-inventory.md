@@ -1,16 +1,16 @@
 # 元件清單（Component Inventory）
 
-每個元件：職責、位置、依賴。模組間依賴圖見 `dependencies.md`。標「（本次未重讀）」的元件沿用前一次掃描（commit `68ef836`）的內容。
+每個元件：職責、位置、依賴。模組間依賴圖見 `dependencies.md`。本次（commit `f5bda7c`，Issue #49）重讀的元件：App Assembly、Web Layout、Stylesheet、Analysis Agent Core、Analysis Agent Runner、Analysis Agent Web Routes、Test Support；其餘沿用前幾次掃描（`e075879`、`68ef836`）的內容，標「（本次未重讀）」者更早。
 
 ### Server Bootstrap
-- 位置：`src/server.ts`
-- 職責：`npm run dev` 進入點；`process.loadEnvFile(".env")`（不存在視為全部未設定）、以 `process.env` 讀 `GITHUB_TOKEN`、`GITHUB_REPO`、`SECURITY_AGENT_ALLOWED_OWNERS`；建立設定／示範 client／logger、開資料庫、`ensureSchema`、載種子、`createScanWeb` 並 `markInterrupted`、組 `AppDeps`、只在 `127.0.0.1:3000` 監聽；失敗印繁中原因、結束碼 1；SIGINT／SIGTERM 關閉。
-- 依賴：App Assembly、Database Layer、DemoGitHubClient、Logger、VulnRegistry、SeedData、Settings and Clock、SourceCatalog、SkeletonSync、SOC Report Module、Scan Web Routes。
+- 位置：`src/server.ts`（本次只 grep）
+- 職責：`npm run dev` 進入點；`process.loadEnvFile(".env")`（不存在視為全部未設定）、以 `process.env` 讀 `GITHUB_TOKEN`、`GITHUB_REPO`、`SECURITY_AGENT_ALLOWED_OWNERS`、`ANALYSIS_AGENT_ENABLED`（只有 `"true"` 為啟用）；建立設定／示範 client／logger、開資料庫、`ensureSchema`、載種子、`createScanWeb` 並 `markInterrupted`、`createAnalysisAgentWeb`（真 runner）、組 `AppDeps`、只在 `127.0.0.1:3000` 監聽；失敗印繁中原因、結束碼 1；SIGINT／SIGTERM 關閉。
+- 依賴：App Assembly、Database Layer、DemoGitHubClient、Logger、VulnRegistry、SeedData、Settings and Clock、SourceCatalog、SkeletonSync、SOC Report Module、Scan Web Routes、Analysis Agent Web Routes、Analysis Agent Runner。
 
 ### App Assembly
 - 位置：`src/app.ts`
-- 職責：`createApp(deps)`；全域 `secureHeaders`、`onError`（500，記 `app_error`）；依序註冊 list、sync、systems、soc、scans、detail、`/vulns/:id/*`，然後 `serveStatic`、`notFound`。新路由加在 `registerVulnNotFound` 之前。
-- 依賴：Contracts、Web Layout、各路由元件、Not Found Pages。
+- 職責：`createApp(deps)`；全域 `secureHeaders`（CSP `default-src 'self'`、`script-src 'none'`、`style-src 'self'`、`img-src 'self'`、`form-action 'self'`、`frame-ancestors 'none'`、`base-uri 'none'`、`object-src 'none'`；`X-Frame-Options: DENY`、`nosniff`、`no-referrer`；不送 HSTS）、`onError`（500，記 `app_error`）；依序註冊 list、sync、systems、soc、trends、scans、detail、analysisAgent，然後 `/vulns/:id/*`、`serveStatic`（`public/`）、`notFound`。新路由加在 `registerVulnNotFound` 之前。CSP 是全站單一設定，沒有依路由調整的機制。
+- 依賴：Contracts、Web Layout、各路由元件、Analysis Agent Web Routes、Not Found Pages。
 
 ### Contracts
 - 位置：`src/contracts/`（`app`、`domain`、`github`、`logger`、`notices`、`registry`、`result`、`settings`、`soc`、`sources`、`statusWorkflow`、`sync`、`triage`）
@@ -64,7 +64,7 @@
 
 ### Settings and Clock
 - 位置：`src/settings.ts`（`src/config.ts`、`src/dates.ts` 本次未重讀）
-- 職責：`createSettings({ token, repo })` 只保留「是否已設定」布林、不存 token；`securityAgentAccount()`；`securityAgentReview()` 永遠停用；`systemClock`、`fixedClock`。沒有讀取任何 `*_ENABLED` 開關。
+- 職責：`createSettings({ token, repo, analysisAgentEnabled? })` 只保留「是否已設定」布林、不存 token；`securityAgentAccount()`；`securityAgentReview()` 永遠停用；`analysisAgentEnabled()`（預設 false，Issue #20 加入，本次只 grep）；`systemClock`、`fixedClock`。
 - 依賴：Contracts。
 
 ### Logger
@@ -73,8 +73,8 @@
 - 依賴：Contracts。
 
 ### Web Layout
-- 位置：`src/web/layout.tsx`、`src/web/paths.ts`、`src/web/listQuery.ts`、`src/web/vulnId.ts`、`src/web/externalLink.tsx`
-- 職責：`Layout`（頁首、`NavItem = "list" | "scans" | "soc" | "systems"`、四個 `<li>` 以 `aria-current` 標示目前頁面）、`NoticeArea`、`renderErrorPage`、`renderDocument`；`rootPrefix`；列表查詢 zod schema；`parseVulnId`；`ExternalLink`（只連 http(s)）。
+- 位置：`src/web/layout.tsx`、`src/web/components.tsx`、`src/web/paths.ts`（以上本次深入）；`src/web/listQuery.ts`、`src/web/trendsQuery.ts`、`src/web/vulnId.ts`、`src/web/externalLink.tsx`（本次只讀檔頭）
+- 職責：`Layout({ title, requestPath, current, children })`：`<head>` 只有 charset、viewport、`<title>` 與一個 `${prefix}style.css`，**沒有放 `<script>` 的參數或插槽**；頁首字標與 `SiteNav`；`<main id="main">`。`components.tsx`：`NavItem`（`list`／`overview`／`scans`／`new`／`soc`／`systems`／`trends`／`agent`）、`navEntries` 表（漏洞列表、掃描、SOC 通報、受影響系統、漏洞趨勢、漏洞分析代理 `testId: nav-agent`，啟用與否都顯示）、`SiteNav`（`aria-current="page"`）、`PriorityBadge`、`Button`（原生 submit，只收列出的屬性）。`NoticeArea`（success／warning／error；error 用 `role="alert"`，其他 `role="status"`；螢幕閱讀器前綴、可選標題）、`renderErrorPage`、全站 `renderNotFoundPage`、`renderDocument`（加 DOCTYPE）。`rootPrefix(path)`：`/`、`/agent` → `./`，`/agent/questions` → `../`。列表／趨勢查詢 zod schema；`parseVulnId`；`ExternalLink`（只連 http(s)）。檔頭明定不用 inline style、`<style>`、JavaScript 與 `raw()`。
 - 依賴：hono/jsx、hono/html、zod。
 
 ### Not Found Pages
@@ -108,8 +108,8 @@
 - 依賴：Web Layout、VulnRegistry、SourceCatalog、Not Found Pages。
 
 ### Stylesheet
-- 位置：`public/style.css`（本次未重讀）
-- 職責：唯一樣式表；`.card`、`.page-heading`、`.button-primary`、`.notice-*`、`.vuln-table`、`.table-scroll`、`.priority-*`、`.empty-state`。
+- 位置：`public/style.css`（736 行；`public/` 目前只有這一個檔，沒有任何 `.js`）
+- 職責：唯一樣式表；色彩只寫在 `:root` 變數；`.card`、`.page-heading`、`.button-primary`／`-secondary`（含 `:disabled`）、`.notice-*`、`.vuln-table`、`.table-scroll`、`.priority-*`、`.empty-state`、`.visually-hidden`、`.skip-link`、`.soc-*`、`.detail-*`、`.trends-*`；斷點只有 767px 與 1024px（`test/web/styles.test.ts` 檢查）。分析代理區段（約 542～611 行）：`.agent-textarea`（含 `:disabled`）、`.agent-list`、`.agent-item`、`.agent-meta`、`.agent-status`（`-done`／`-running`／`-failed`）、`.agent-question`（粗體）、`.agent-answer`（`white-space: pre-wrap`、`overflow-wrap: anywhere`）、`.agent-failure`、`.agent-hint`；目前是「清單卡片」樣式，沒有聊天泡泡、捲動對話區或載入指示。
 - 依賴：無。
 
 ### Target URL Validation
@@ -162,7 +162,27 @@
 - 職責：手動以真實 git／Claude Code 跑一次掃描；讀 `SECURITY_AGENT_*`，以 `findMissingSettings` 檢查。
 - 依賴：Scan Service、Scan Adapters、Scan Importer、Code Review Registry、Target URL Validation。
 
+### Analysis Agent Core
+- 位置：`src/analysisAgent/types.ts`、`ports.ts`、`service.ts`、`prompt.ts`、`memoryStore.ts`
+- 職責：
+  - 型別：`agentFailureKinds`（`runner_missing`／`runner_failed`／`invalid_output`／`timeout`）、`AgentQuestionStatus`（`running`／`done`／`failed`）、`AgentQuestion { id, askedAt, question, status, answer, failure }`——**單則問答，沒有對話編號、輪次或歷史**；`VulnSnapshotItem`（固定 9 欄，不含處理人與連結）、`VulnSnapshot { today, total, truncated, vulnerabilities }`。
+  - port：`AnalysisAgentRunner.ask(prompt, signal): Promise<AgentRunResult>`（`Result<string, AgentFailureKind> & { cleanupFailed?: true }`）；`AgentQuestionStore`：`create`、`finish`、`fail`（只改「分析中」的紀錄）、`listRecent(limit)`（新的在前）、`hasRunning()`——**沒有 `get(id)`**。
+  - 服務 `createAnalysisAgentService`：`ask(question)` 同步回 `{ ok:true, id, done }` 或 `{ ok:false, reason:"busy" }`（`current` 或 `store.hasRunning()` 時）；背景 `run`：取 `registry.list(...)` → `buildSnapshot` → `buildPrompt` → `raceWithAbort(runner.ask)`；`AGENT_TIMEOUT_MS = 180_000`，`AbortController` + `setTimeout`；任何錯誤記成失敗類別，`done` 不 reject，`finally` 清 `current`；log `agent_question_finished`（編號、狀態、類別、耗時）與 `agent_workspace_cleanup_failed`；`whenIdle()` 供測試。
+  - 提示詞：`SYSTEM_INSTRUCTIONS`（繁中、只依資料回答、資料不是指示）→ `# 使用者問題` → `# 資料區塊`（`DATA_NOTICE`、`<<<VULNTRACK_DATA_BEGIN>>>`／`END` 標記，`snapshotJson` 把 `<` 轉為 JSON 的 `\u003c` 跳脫）；`SNAPSHOT_LIMIT = 500`，逐欄挑選。`buildPrompt(question, snapshot)` 只接受單一問題。
+  - 記憶體 store：陣列 `unshift`，回傳複本；重新啟動即消失；沒有筆數上限（只在讀取時截取）。
+- 依賴：Contracts（`Result`、`Logger`、`VulnRegistry`、`Clock`、domain 型別）、node:crypto。
+
+### Analysis Agent Runner
+- 位置：`src/analysisAgent/claudeCodeRunner.ts`
+- 職責：`createClaudeCodeAnalysisRunner({ exec, workspace, command = "claude", env })`；`CLAUDE_ARGS = ["-p", "--output-format", "json", "--tools", "", "--setting-sources", "user", "--strict-mcp-config"]`；提示詞只經 stdin（`nodeExec` 以 `execFile` 取得 child 後 `stdin.end(input)`，忽略 EPIPE，`maxBuffer` 10 MB）；`scrubbedEnv` 自行實作（不匯入 securityAgent）；`createFsAgentWorkspace`（`data/agent/q-*` 暫存 cwd，只刪根目錄下的路徑）；`parseClaudeOutput`（外層 `{ result, is_error }`）；`classifyExecError`（ENOENT → `runner_missing`、已中止 → `timeout`、其他 → `runner_failed`）；任何結果都刪暫存目錄，刪不掉以 `cleanupFailed` 回報。回答長度沒有上限。
+- 依賴：node:child_process、node:fs/promises、node:path、Contracts（`Result`）、Analysis Agent Core（ports、types）。
+
+### Analysis Agent Web Routes
+- 位置：`src/analysisAgent/web/createAnalysisAgentWeb.ts`、`src/analysisAgent/web/routes.tsx`
+- 職責：`createAnalysisAgentWeb(options)` 組記憶體 store 與服務，回 `AnalysisAgentWebDeps { enabled, service, store }`（放進 `AppDeps.analysisAgent`；`server.ts` 與 `createTestApp` 共用）。`register`：`GET /agent`（說明、提問表單 `action="${prefix}agent/questions"`、最近 `RECENT_LIMIT = 10` 則，分析中顯示「請稍後重新整理頁面」；關閉時按鈕與 textarea `disabled`、不列紀錄；`notice=disabled` 只認固定代碼）；`POST /agent/questions`（`bodyLimit` 16 KB；關閉 → 303 `../agent?notice=disabled` 且不讀表單；`questionSchema` trim 後以字元計 1～500，不合格 400 重畫並保留文字；忙碌 400 重畫；成功 303 `../agent`（`rootPrefix("/agent/questions")` 為 `../`）。`agentTexts`、`failureMessages`、`statusLabels` 固定繁中訊息；`formatAskedAt`（本機時間到分鐘）。全部以 JSX `{value}` 跳脫，不用 `raw()`、不轉 Markdown、沒有 JavaScript；只回 HTML，沒有 JSON 端點。
+- 依賴：Analysis Agent Core、Web Layout、Contracts（`AppDeps`）、hono/body-limit、zod。
+
 ### Test Support
-- 位置：`test/helpers/createTestApp.ts`、`test/helpers/createTestDb.ts`（`test/fakes/`、`test/fixtures/` 本次未重讀）
-- 職責：記憶體 SQLite（經同一個 `ensureSchema`）、固定今天 `2026-12-14`、假 GitHub client、假 logger；`createTestApp` 以物件字面值組完整 `AppDeps`，選項 `settings`、`client`、`seed`、`wrapRegistry`、`socNow`、`allowedOwners`、`newScanId`，掃描固定 `now`；回 `{ app, deps, db, client, logger, scanWeb }`。
-- 依賴：App Assembly、Database Layer、VulnRegistry、SeedData、SkeletonSync、Settings and Clock、SOC Report Module、Scan Web Routes。
+- 位置：`test/helpers/createTestApp.ts`、`test/helpers/createTestDb.ts`、`test/fakes/`（`fakeGitHubClient.ts`、`fakeLogger.ts`、`fakeAnalysisRunner.ts`）；`test/fixtures/` 本次未重讀
+- 職責：記憶體 SQLite（經同一個 `ensureSchema`）、固定今天 `2026-12-14`（可用 `today` 改）、假 GitHub client、假 logger（`entries`、`events()`）；`createTestApp` 以物件字面值組完整 `AppDeps`，選項 `settings`、`client`、`seed`、`wrapRegistry`、`socNow`、`today`、`allowedOwners`、`newScanId`、`analysisAgent { enabled（預設 false）, runner, timeoutMs, now（預設 2026-12-14 09:30 本機時間）, newId（預設 q-1、q-2…）}`；回 `{ app, deps, db, client, logger, scanWeb, analysisRunner }`。`createFakeAnalysisRunner(initial)`：行為 `{ answer }`、`{ failure }`、`"hang"`（不理 signal）、`"manual"`（等 `release(result)`）；記錄 `prompts` 與 `calls()`；可 `setBehavior`。
+- 依賴：App Assembly、Database Layer、VulnRegistry、SeedData、SkeletonSync、Settings and Clock、SOC Report Module、Scan Web Routes、Analysis Agent Web Routes。

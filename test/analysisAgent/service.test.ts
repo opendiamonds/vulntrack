@@ -4,8 +4,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMemoryAgentQuestionStore } from "../../src/analysisAgent/memoryStore";
+// 261217-agent-chat：store 本身的測試移到 memoryStore.test.ts；這裡另測多輪對話。
 import type { AgentQuestionStore } from "../../src/analysisAgent/ports";
-import { AGENT_TIMEOUT_MS, createAnalysisAgentService } from "../../src/analysisAgent/service";
+import {
+  AGENT_TIMEOUT_MS,
+  createAnalysisAgentService,
+  MAX_CONVERSATION_TURNS,
+} from "../../src/analysisAgent/service";
 import { agentFailureKinds } from "../../src/analysisAgent/types";
 import type { AppDatabase } from "../../src/contracts/app";
 import type { VulnRegistry } from "../../src/contracts/registry";
@@ -38,8 +43,9 @@ afterEach(() => {
   db.$client.close();
 });
 
-function createService(runner: FakeAnalysisRunner, timeoutMs?: number) {
+function createService(runner: FakeAnalysisRunner, timeoutMs?: number, maxTurns?: number) {
   let counter = 0;
+  let conversationCounter = 0;
   let tick = 0;
   return createAnalysisAgentService({
     runner,
@@ -50,12 +56,18 @@ function createService(runner: FakeAnalysisRunner, timeoutMs?: number) {
     // 每次呼叫前進 250 ms，讓耗時可重現。
     now: () => new Date(Date.UTC(2026, 11, 17, 1, 0, 0) + 250 * tick++),
     newId: () => `q-${++counter}`,
+    newConversationId: () => `c-${++conversationCounter}`,
     ...(timeoutMs !== undefined && { timeoutMs }),
+    ...(maxTurns !== undefined && { maxTurns }),
   });
 }
 
-function askOrThrow(service: ReturnType<typeof createService>, text = question) {
-  const result = service.ask(text);
+function askOrThrow(
+  service: ReturnType<typeof createService>,
+  text = question,
+  conversationId?: string,
+) {
+  const result = service.ask(text, conversationId);
   if (!result.ok) throw new Error(`ask 失敗：${result.reason}`);
   return result;
 }
@@ -176,6 +188,7 @@ describe("log（NFR3、AC10）", () => {
       {
         event: "agent_question_finished",
         questionId: "q-1",
+        conversationId: "c-1",
         status: "done",
         failure: null,
         // now() 依序用於提問時間、開始、結束；開始到結束前進一次 250 ms。
@@ -215,27 +228,113 @@ describe("log（NFR3、AC10）", () => {
   });
 });
 
-describe("MemoryAgentQuestionStore（FR6.1、FR6.4）", () => {
-  it("新的在前，listRecent 依上限截取，回傳複本", () => {
-    for (let i = 1; i <= 3; i++) {
-      store.create({ id: `q-${i}`, askedAt: new Date(2026, 11, 17, 9, i), question: `問題 ${i}` });
-      store.finish(`q-${i}`, `回答 ${i}`);
-    }
-    const recent = store.listRecent(2);
-    expect(recent.map((item) => item.id)).toEqual(["q-3", "q-2"]);
-    const [newest] = recent;
-    if (newest !== undefined) newest.answer = "被改掉";
-    expect(store.listRecent(1)[0]?.answer).toBe("回答 3");
+describe("多輪對話（261217-agent-chat FR4.2、FR4.4、FR5.1、FR8.5、NFR2、NFR3；Issue #49 AC4、AC5、AC8）", () => {
+  const first = "哪個系統的 P1 最多？";
+  const firstAnswer = "付款系統有 3 筆 P1。";
+  const second = "那排程主機呢？";
+
+  it("沒帶 conversationId 時建立新對話，回傳問題與對話編號", async () => {
+    const service = createService(createFakeAnalysisRunner());
+    const result = askOrThrow(service);
+    expect(result).toEqual(expect.objectContaining({ id: "q-1", conversationId: "c-1" }));
+    await result.done;
+    expect(store.getConversation("c-1")?.questionIds).toEqual(["q-1"]);
+    expect(store.get("q-1")?.conversationId).toBe("c-1");
   });
 
-  it("已結束的紀錄不會再被改；hasRunning 反映是否有分析中", () => {
-    store.create({ id: "q-1", askedAt: new Date(), question: "問題" });
-    expect(store.hasRunning()).toBe(true);
-    store.fail("q-1", "timeout");
-    store.finish("q-1", "晚到的回答");
-    expect(store.hasRunning()).toBe(false);
-    expect(store.listRecent(1)[0]).toEqual(
-      expect.objectContaining({ status: "failed", failure: "timeout", answer: null }),
-    );
+  it("第二題的提示詞包含第一題的問答；失敗的輪次不包含", async () => {
+    const runner = createFakeAnalysisRunner({ answer: firstAnswer });
+    const service = createService(runner);
+    const { conversationId } = askOrThrow(service, first);
+    await service.whenIdle();
+
+    runner.setBehavior({ failure: "runner_failed" });
+    await askOrThrow(service, "這題會失敗的問題", conversationId).done;
+
+    runner.setBehavior({ answer: "排程主機有 2 筆。" });
+    const third = askOrThrow(service, second, conversationId);
+    expect(third.conversationId).toBe(conversationId);
+    await third.done;
+
+    const prompt = runner.prompts[2] ?? "";
+    expect(prompt).toContain("# 先前對話紀錄");
+    expect(prompt).toContain(first);
+    expect(prompt).toContain(firstAnswer);
+    expect(prompt).not.toContain("這題會失敗的問題");
+    expect(prompt).toContain(`# 使用者問題\n${second}`);
+    // 第一題沒有歷史。
+    expect(runner.prompts[0]).not.toContain("# 先前對話紀錄");
+  });
+
+  it("另一個對話的提示詞不含前一個對話的內容（FR4.4、FR5.1）", async () => {
+    const runner = createFakeAnalysisRunner({ answer: firstAnswer });
+    const service = createService(runner);
+    await askOrThrow(service, first).done;
+
+    const other = askOrThrow(service, second);
+    expect(other.conversationId).toBe("c-2");
+    await other.done;
+    expect(runner.prompts[1]).not.toContain(first);
+    expect(runner.prompts[1]).not.toContain(firstAnswer);
+    expect(runner.prompts[1]).not.toContain("# 先前對話紀錄");
+  });
+
+  it("找不到的 conversationId 會建立新對話", async () => {
+    const service = createService(createFakeAnalysisRunner());
+    const result = askOrThrow(service, question, "c-404");
+    expect(result.conversationId).toBe("c-1");
+    await result.done;
+    expect(store.getConversation("c-404")).toBeUndefined();
+    expect(store.getConversation("c-1")?.questionIds).toEqual(["q-1"]);
+  });
+
+  it("對話已有上限輪數時回 conversation_full，不呼叫 runner、不建立紀錄", async () => {
+    const runner = createFakeAnalysisRunner();
+    const service = createService(runner, undefined, 2);
+    const { conversationId } = askOrThrow(service);
+    await service.whenIdle();
+    await askOrThrow(service, "第二題", conversationId).done;
+
+    expect(service.ask("第三題", conversationId)).toEqual({
+      ok: false,
+      reason: "conversation_full",
+    });
+    expect(runner.calls()).toBe(2);
+    expect(store.listConversation(conversationId)).toHaveLength(2);
+    // 開新對話仍可以問。
+    expect(service.ask("第三題").ok).toBe(true);
+    await service.whenIdle();
+  });
+
+  it("預設每個對話最多 50 輪", () => {
+    expect(MAX_CONVERSATION_TURNS).toBe(50);
+  });
+
+  it("分析中帶同一個對話再送出回 busy，runner 只被呼叫一次", async () => {
+    const runner = createFakeAnalysisRunner("manual");
+    const service = createService(runner);
+    const firstAsk = askOrThrow(service);
+    expect(service.ask("追問", firstAsk.conversationId)).toEqual({ ok: false, reason: "busy" });
+    expect(runner.calls()).toBe(1);
+    expect(store.listConversation(firstAsk.conversationId)).toHaveLength(1);
+    runner.release({ ok: true, value: "回答" });
+    await firstAsk.done;
+  });
+
+  it("log 含 conversationId，不含問題與前幾輪的文字（NFR2）", async () => {
+    const runner = createFakeAnalysisRunner({ answer: firstAnswer });
+    const service = createService(runner);
+    const { conversationId } = askOrThrow(service, first);
+    await service.whenIdle();
+    await askOrThrow(service, second, conversationId).done;
+
+    expect(logger.events()).toEqual([
+      expect.objectContaining({ questionId: "q-1", conversationId: "c-1" }),
+      expect.objectContaining({ questionId: "q-2", conversationId: "c-1" }),
+    ]);
+    const serialized = JSON.stringify(logger.entries) + logger.events().map(formatLogEvent).join();
+    for (const text of [first, firstAnswer, second, "先前對話紀錄"]) {
+      expect(serialized).not.toContain(text);
+    }
   });
 });

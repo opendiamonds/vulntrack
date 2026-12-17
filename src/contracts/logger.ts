@@ -26,10 +26,11 @@ export type LogEvent =
     }
   | { event: "scans_interrupted"; count: number }
   // 漏洞分析代理（261217-analysis-agent NFR3、Issue #20 AC10）：只記問題編號、狀態、失敗類別與耗時，
-  // 不記問題文字、回答、提示詞或漏洞資料。
+  // 不記問題文字、回答、提示詞或漏洞資料。261217-agent-chat NFR2：加上對話編號。
   | {
       event: "agent_question_finished";
       questionId: string;
+      conversationId: string;
       status: "done" | "failed";
       failure: AgentFailureKind | null;
       durationMs: number;

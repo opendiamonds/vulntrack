@@ -18,5 +18,13 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
     },
   },
+  // 手寫的瀏覽器 JS（261217-agent-chat NFR5）：一般 script，啟用 browser globals。
+  {
+    files: ["public/**/*.js"],
+    languageOptions: {
+      sourceType: "script",
+      globals: globals.browser,
+    },
+  },
   prettier,
 );

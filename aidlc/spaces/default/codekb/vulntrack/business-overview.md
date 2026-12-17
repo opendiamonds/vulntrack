@@ -20,16 +20,18 @@ VulnTrack 是只在本機執行的「應用系統漏洞管理」網頁工具，�
 | 掃描頁（上傳報告） | `GET /scans`、`POST /scans/upload`、`GET /scans/:id`；選系統上傳 AWS Security Agent 報告，匯入為待分級漏洞並留掃描紀錄 | `src/securityAgent/web/`、`src/securityAgent/drizzle/` |
 | 種子資料 | 空資料庫啟動時載入 10 筆虛構手動漏洞（含處理中） | `src/seed/seedData.ts` |
 | 同步 GitHub（骨架） | `POST /sync`，從不連網的示範 client 匯入第一則 Dependabot 警示為待分級，以來源網址去重 | `src/sync/skeletonSync.ts` |
-| 共同版面 | 頁首、主要導覽（漏洞列表、掃描、SOC 通報、受影響系統）、跳到主要內容、訊息區、全站繁中 404 | `src/web/layout.tsx` |
+| 漏洞趨勢 | `GET /trends`，4／12／26 週的新增與結案趨勢（Issue #19，本次只讀檔頭） | `src/web/routes/trends.tsx`、`src/analytics/` |
+| 漏洞分析代理（實驗，預設關閉） | `GET /agent`、`POST /agent/questions`（Issue #20）：留言板形式，一次一個問題、無對話；以程式組成的 9 欄漏洞快照（不含處理人與連結）交給本機 Claude Code（不提供工具）在背景回答，同時只分析一則，180 秒逾時；最近 10 則存在記憶體；處理中要手動重新整理；`ANALYSIS_AGENT_ENABLED=true` 才啟用 | `src/analysisAgent/` |
+| 共同版面 | 頁首、主要導覽（漏洞列表、掃描、SOC 通報、受影響系統、漏洞趨勢、漏洞分析代理）、跳到主要內容、訊息區、全站繁中 404 | `src/web/layout.tsx`、`src/web/components.tsx` |
 | AWS Security Agent 自動掃描（實驗，無畫面） | 依 GitHub URL clone → Claude Code plugin 審查 → 解析 → 匯入；網頁上 `ScanService` 一律以停用建立，只能經 `scripts/scan-once.ts` 手動執行 | `src/securityAgent/` |
 
 ## 規劃中、尚未實作
 
 篩選與分頁、逾期標示、狀態變更畫面、新增／編輯表單、真正的 Octokit GitHub 串接、網頁上的自動掃描（`POST /scans`）、一鍵開 Issue、PR 關閉 Issue 後回寫「已修復」（README「規劃中」）。第二片（`vision-slice2.md`）為 AI 修補建議。
 
-## 與本工作（Issue #20：漏洞分析代理）的關係
+## 與本工作（Issue #49：分析代理改為聊天畫面）的關係
 
-repo 中目前沒有任何「問答」或分析代理的程式。新功能會在 `src/analysisAgent/` 新增獨立模組：把 `VulnRegistry.list()` 的漏洞組成 JSON 快照放進提示詞，以本機 Claude Code（不允許工具）回答盤點問題，背景、單一執行並有逾時；答案存在記憶體；以 `ANALYSIS_AGENT_ENABLED` 開關；新增 `GET /agent`、`POST /agent/questions` 與導覽項目。可沿用與需自行實作的部分見 `code-quality-assessment.md`「與 Issue #20 相關的風險」。Issue 描述只要求回答問題，沒有寫回漏洞資料；分級仍由規則決定。
+Issue #20 已交付的分析代理（見上表）是「送出 → 換頁 → 手動重新整理」的單則問答。Issue #49 要改成聊天機器人畫面：手寫 `public/agent-chat.js`（CSP 改 `script-src 'self'`）、不換頁送出、輪詢讓回答自動出現、多輪對話（提示詞帶前幾輪，最多 10 輪）、開新對話、以 `textContent` 呈現、無 JavaScript 時仍可用、同源 JSON API（zod 1～500 字、忙碌 409、關閉時 403／503）。現況哪些可沿用、哪些要新增，見 `code-quality-assessment.md`「與 Issue #49 相關的風險」。分級仍由規則決定，代理不寫回漏洞資料。
 
 ## 使用者
 

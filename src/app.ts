@@ -2,10 +2,11 @@
  * 組裝處 createApp(deps)（C14、C15）。所有路由只從 deps 取服務，不自己建立。
  * 後續 Unit 在自己的 src/web/routes/*.tsx 匯出 register(app, deps)，在這裡加一行呼叫（NFR7.4）。
  * U3 加入詳細頁 GET /vulns/:id 與 /vulns/:id/* 萬用 404 路由（FR1.3、AC6.3.2、NFR1.12）。
+ * 261217-agent-chat（Issue #49 FR10.1、FR10.3）：只有代理啟用時的 GET /agent 放寬為 script-src 'self'。
  */
 import { fileURLToPath } from "node:url";
 import { serveStatic } from "@hono/node-server/serve-static";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import { register as registerAnalysisAgent } from "./analysisAgent/web/routes";
@@ -23,6 +24,15 @@ import { register as registerVulnNotFound } from "./web/routes/vulnNotFound";
 
 const publicDir = fileURLToPath(new URL("../public", import.meta.url));
 
+/**
+ * 只有代理啟用時的 GET /agent 允許載入本站的外部 JS（261217-agent-chat FR10.1）；
+ * 其他回應一律 script-src 'none'。'self' 仍禁止 inline script 與 eval。
+ */
+function scriptSrcFor(deps: AppDeps, c: Context): string {
+  const isAgentChatPage = c.req.method === "GET" && c.req.path === "/agent";
+  return isAgentChatPage && deps.analysisAgent.enabled ? "'self'" : "'none'";
+}
+
 export function createApp(deps: AppDeps): Hono {
   const app = new Hono();
 
@@ -33,7 +43,7 @@ export function createApp(deps: AppDeps): Hono {
     secureHeaders({
       contentSecurityPolicy: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'none'"],
+        scriptSrc: [(c) => scriptSrcFor(deps, c)],
         styleSrc: ["'self'"],
         imgSrc: ["'self'"],
         formAction: ["'self'"],
