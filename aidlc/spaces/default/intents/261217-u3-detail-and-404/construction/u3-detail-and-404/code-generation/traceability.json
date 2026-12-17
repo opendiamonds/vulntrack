@@ -1,0 +1,24 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-detail-and-404",
+  "upstream_ids": ["AC6.3.1", "AC6.3.2", "NFR10.4", "NFR10.5", "NFR10.6", "NFR3.2", "NFR4.1", "NFR6.1", "NFR6.2", "NFR4.5", "NFR4.6", "NFR4.7", "NFR4.8", "NFR4.9", "NFR4.10", "NFR3.4", "NFR9.4"],
+  "coverage": [
+    { "id": "AC6.3.1", "status": "Deferred", "target": "U3 已在 src/web/routes/detail.tsx 顯示全部欄位、優先級、期限、狀態、Issue 與來源連結；「是否逾期」待 u5-overdue、「狀態變更紀錄」待 u6-status-workflow 補上（Q1、Q5 = B）" },
+    { "id": "AC6.3.2", "status": "OK", "target": "src/web/notFoundPage.tsx" },
+    { "id": "NFR10.4", "status": "OK", "target": "src/registry/vulnRegistry.ts" },
+    { "id": "NFR10.5", "status": "OK", "target": "test/web/detail.test.ts" },
+    { "id": "NFR10.6", "status": "OK", "target": "src/web/routes/vulnNotFound.tsx" },
+    { "id": "NFR3.2", "status": "OK", "target": "test/web/detail.test.ts" },
+    { "id": "NFR4.1", "status": "OK", "target": "src/web/routes/detail.tsx" },
+    { "id": "NFR6.1", "status": "N/A", "target": "只聽 127.0.0.1 由 U1 的啟動程式處理，U3 不改 src/server.ts" },
+    { "id": "NFR6.2", "status": "N/A", "target": "CSRF 為已接受的風險（U1）；U3 沒有會改資料的請求，萬用路由對 POST 只回 404" },
+    { "id": "NFR4.5", "status": "OK", "target": "test/web/detail.test.ts" },
+    { "id": "NFR4.6", "status": "OK", "target": "src/web/externalLink.tsx" },
+    { "id": "NFR4.7", "status": "OK", "target": "src/web/externalLink.tsx" },
+    { "id": "NFR4.8", "status": "OK", "target": "src/web/vulnId.ts" },
+    { "id": "NFR4.9", "status": "OK", "target": "src/web/notFoundPage.tsx" },
+    { "id": "NFR4.10", "status": "OK", "target": "src/web/routes/detail.tsx" },
+    { "id": "NFR3.4", "status": "OK", "target": "test/web/detail.test.ts" },
+    { "id": "NFR9.4", "status": "OK", "target": "test/web/detail.test.ts" }
+  ]
+}
