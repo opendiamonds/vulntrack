@@ -24,6 +24,8 @@ interface NavEntry {
 const navEntries: readonly NavEntry[] = [
   { item: "list", path: "", label: "漏洞列表" },
   { item: "scans", path: "scans", label: "掃描" },
+  /* 261217-dev2-vuln-forms（Issue #12：AC6.1.9、FR5.1） */
+  { item: "new", path: "vulns/new", label: "新增漏洞", testId: "nav-new-vuln" },
   /* soc：Issue #18 FR1 */
   { item: "soc", path: "soc", label: "SOC 通報", testId: "nav-soc" },
   /* 261217-systems-summary FR5.1、FR5.2 */

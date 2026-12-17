@@ -1,0 +1,27 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-vuln-forms",
+  "version": 1,
+  "writes": [
+    { "path": "src/contracts/statusWorkflow.ts" },
+    { "path": "src/contracts/registry.ts" },
+    { "path": "src/contracts/notices.ts" },
+    { "path": "src/status/statusWorkflow.ts" },
+    { "path": "src/status/statusWorkflowMessages.ts" },
+    { "path": "src/registry/vulnRegistry.ts" },
+    { "path": "src/web/vulnForm/schema.ts" },
+    { "path": "src/web/vulnForm/messages.ts" },
+    { "path": "src/web/vulnForm/VulnFormPage.tsx" },
+    { "path": "src/web/routes/vulnForm.tsx" },
+    { "path": "src/web/routes/detail.tsx" },
+    { "path": "src/web/routes/list.tsx" },
+    { "path": "src/web/layout.tsx" },
+    { "path": "src/app.ts" },
+    { "path": "public/style.css" },
+    { "path": "test/status/checkEdit.test.ts" },
+    { "path": "test/status/statusWorkflowMessages.test.ts" },
+    { "path": "test/registry/vulnRegistryUpdate.test.ts" },
+    { "path": "test/web/vulnForm.test.ts" },
+    { "path": "test/web/detail.test.ts" }
+  ]
+}

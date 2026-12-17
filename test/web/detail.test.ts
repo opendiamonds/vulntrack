@@ -155,7 +155,8 @@ describe("GET /vulns/:id 詳細頁", () => {
 });
 
 describe("找不到這筆漏洞（S6）", () => {
-  it.each(["999", "abc", "-1", "1.5", "007", "12345678901234567890", "new"])(
+  // "new" 自 Issue #12（U7）起是新增頁 GET /vulns/new，改由 test/web/vulnForm.test.ts 測試。
+  it.each(["999", "abc", "-1", "1.5", "007", "12345678901234567890"])(
     "GET /vulns/%s → 404 與「找不到這筆漏洞」（AC6.3.2、NFR4.10）",
     async (raw) => {
       const { app } = setup();
@@ -189,8 +190,9 @@ describe("路由順序（NFR1.12）", () => {
   it("GET /vulns/1 200；/vulns/1 的其他方法與子路徑 404；GET /style.css 200 且含 .visually-hidden", async () => {
     const { app } = setup();
     expect((await app.request("/vulns/1")).status).toBe(200);
+    // POST /vulns/1 自 Issue #12（U7）起是儲存編輯，改由 test/web/vulnForm.test.ts 測試；這裡改用 PUT。
     for (const [path, method] of [
-      ["/vulns/1", "POST"],
+      ["/vulns/1", "PUT"],
       ["/vulns/1/", "GET"],
       ["/vulns/1/anything", "GET"],
       ["/vulns/999/status", "POST"],
@@ -226,7 +228,8 @@ describe("登錄呼叫次數（NFR10.5、NFR10.6）", () => {
   it.each([
     ["/vulns/abc", "GET"],
     ["/vulns/1/x", "GET"],
-    ["/vulns/1", "POST"],
+    // POST /vulns/1 自 Issue #12（U7）起是儲存編輯（會呼叫 getById）；這裡改用 PUT。
+    ["/vulns/1", "PUT"],
   ])("%s %s 不呼叫 getById", async (path, method) => {
     const counter = { getById: 0 };
     const { app } = setup({ wrapRegistry: countingRegistry(counter) });

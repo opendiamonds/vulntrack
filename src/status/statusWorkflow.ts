@@ -2,12 +2,15 @@
  * StatusWorkflow（C6、FR3.1～FR3.4、BR6.1～BR9.3）：狀態流程規則的純函式。
  * 不讀時鐘、不存取資料庫與網路、不依漏洞來源分支（NFR1.1、NFR7.1），不寫 log（NFR2.4）。
  * 拒絕結果只帶代碼與欄位名，不帶理由或複測方式的文字（NFR2.4）。
+ * checkEdit 由 261217-dev2-vuln-forms（Issue #12）新增：US6.2 AC6.2.4、AC6.2.5，US2.3 AC2.3.5，
+ * FR4.1、functional-spec FS5～FS8、ADR-003、ADR-004。
  */
-import type { VulnStatus } from "../contracts/domain";
+import type { TriState, VulnStatus } from "../contracts/domain";
 import { failAll, ok, type Result, type StatusWorkflowReason } from "../contracts/result";
 import type {
   AllowedTarget,
   AllowedTargetsInput,
+  EditCheckInput,
   StatusWorkflow,
   TransitionInput,
 } from "../contracts/statusWorkflow";
@@ -119,4 +122,48 @@ export function listAllowedTargets({ current, priority }: AllowedTargetsInput): 
   });
 }
 
-export const statusWorkflow: StatusWorkflow = { checkTransition, listAllowedTargets };
+/** 不能把已判斷的曝露／攻擊程式改回「未判斷」的狀態（FS6）。 */
+export const noRevertStatuses: ReadonlySet<VulnStatus> = new Set<VulnStatus>([
+  "fixed",
+  "risk_accepted",
+]);
+
+/** 由「是／否」改成「未判斷」。 */
+function isRevertedToUnknown(previous: TriState, next: TriState): boolean {
+  return previous !== "unknown" && next === "unknown";
+}
+
+export function checkEdit(input: EditCheckInput): Result<void, StatusWorkflowReason> {
+  const { current, priorityAfterEdit } = input;
+
+  // FS5、ADR-004：已關閉只回一個原因，不再檢查其他。
+  if (current === "closed") return failAll(["closed_locked"]);
+
+  const reasons: StatusWorkflowReason[] = [];
+  const fields: Record<string, StatusWorkflowReason> = {};
+
+  // FS6：已修復、接受風險不能改回未判斷；兩欄都改回時原因只收一次、兩欄都標。
+  if (noRevertStatuses.has(current)) {
+    if (isRevertedToUnknown(input.previousExposure, input.exposure)) {
+      fields.exposure = "cannot_revert_to_unknown";
+    }
+    if (isRevertedToUnknown(input.previousExploitAvailable, input.exploitAvailable)) {
+      fields.exploitAvailable = "cannot_revert_to_unknown";
+    }
+    if (Object.keys(fields).length > 0) reasons.push("cannot_revert_to_unknown");
+  }
+
+  // FS7：接受風險的漏洞編輯後變 P1 → 拒絕；不帶 fields（畫面連到 #field-exposure）。
+  if (current === "risk_accepted" && priorityAfterEdit === "P1") {
+    reasons.push("accepted_risk_edit_would_be_p1");
+  }
+
+  // FS8：依上述順序全部列出。
+  const [first, ...rest] = reasons;
+  if (first === undefined) return ok(undefined);
+  return Object.keys(fields).length === 0
+    ? failAll([first, ...rest])
+    : failAll([first, ...rest], fields);
+}
+
+export const statusWorkflow: StatusWorkflow = { checkTransition, listAllowedTargets, checkEdit };

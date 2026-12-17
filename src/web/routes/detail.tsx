@@ -5,6 +5,8 @@
  * id 不合法或找不到時回 S6（404），不呼叫登錄、不寫 log（NFR10.6、NFR9.4）。
  * 不讀 deps.settings（NFR3.4）、不呼叫 isOverdue（C5）；期限天數只讀 TriageRules 的 dueDays 對照。
  * 文字一律以 JSX 插值輸出（自動跳脫，NFR4.5），外部連結經 ExternalLink（NFR4.6、NFR4.7）。
+ * 261217-dev2-vuln-forms（Issue #12，主線 U7）只新增：「編輯」／「補齊分級」按鈕 EditButton
+ * （AC6.2.5、AC6.2.7、AC2.3.4）與 ?notice=created|updated 的成功通知（FS12、W5）。
  */
 import type { Hono } from "hono";
 import type { AppDeps } from "../../contracts/app";
@@ -16,10 +18,15 @@ import {
   type TriState,
   type Vulnerability,
 } from "../../contracts/domain";
+import {
+  detailNoticeMessages,
+  parseDetailNotice,
+  type DetailNoticeCode,
+} from "../../contracts/notices";
 import type { SourceCatalog } from "../../contracts/sources";
 import { dueDays } from "../../triage/triageRules";
 import { ExternalLink } from "../externalLink";
-import { Layout, renderDocument } from "../layout";
+import { Layout, NoticeArea, renderDocument } from "../layout";
 import { renderNotFoundPage } from "../notFoundPage";
 import { rootPrefix } from "../paths";
 import { parseVulnId } from "../vulnId";
@@ -66,7 +73,28 @@ function BackLink({ prefix }: { prefix: string }) {
   );
 }
 
-function DetailHeader({ vuln }: { vuln: Vulnerability }) {
+/** U7：未關閉時顯示；待分級「補齊分級」、其他「編輯」，連到編輯頁（AC6.2.5、AC6.2.7、AC2.3.4）。 */
+export function EditButton({ vuln, prefix }: { vuln: Vulnerability; prefix: string }) {
+  if (vuln.status === "closed") return null;
+  return (
+    <p class="form-edit-row">
+      <a
+        href={`${prefix}vulns/${vuln.id}/edit`}
+        class="button-primary form-edit-button"
+        data-testid="detail-edit-button"
+      >
+        {vuln.priority === null ? "補齊分級" : "編輯"}
+      </a>
+    </p>
+  );
+}
+
+/** U7：?notice=created|updated 的成功通知（role="status"，FS12）。 */
+function SuccessNotice({ notice }: { notice: DetailNoticeCode | undefined }) {
+  return <NoticeArea lines={detailNoticeMessages(notice)} tone="success" />;
+}
+
+function DetailHeader({ vuln, prefix }: { vuln: Vulnerability; prefix: string }) {
   return (
     <div class="detail-header">
       <div class="detail-title-row">
@@ -75,7 +103,7 @@ function DetailHeader({ vuln }: { vuln: Vulnerability }) {
         {/* U5：逾期標籤 OverdueTag 放在這裡。 */}
       </div>
       <p class="detail-status">{`狀態：${vulnStatusLabels[vuln.status]}`}</p>
-      {/* U7：「編輯」／「補齊分級」按鈕放在這裡。 */}
+      <EditButton vuln={vuln} prefix={prefix} />
     </div>
   );
 }
@@ -182,17 +210,22 @@ export function DetailPage({
   changes,
   sources,
   requestPath,
+  notice,
 }: {
   vuln: Vulnerability;
   changes: StatusChange[];
   sources: SourceCatalog;
   requestPath: string;
+  /** U7：已解析的詳細頁通知代碼；未傳或不認得時不顯示。 */
+  notice?: DetailNoticeCode;
 }) {
+  const prefix = rootPrefix(requestPath);
   return (
     <Layout title={vuln.title} requestPath={requestPath}>
       {/* U6／U7／U13：詳細頁的結果訊息（NoticeArea）由加入 notice 代碼的 Unit 放在這裡。 */}
-      <BackLink prefix={rootPrefix(requestPath)} />
-      <DetailHeader vuln={vuln} />
+      <SuccessNotice notice={notice} />
+      <BackLink prefix={prefix} />
+      <DetailHeader vuln={vuln} prefix={prefix} />
       <UntriagedHint vuln={vuln} />
       <BasicInfo vuln={vuln} sources={sources} />
       <IssueSection vuln={vuln} />
@@ -217,6 +250,7 @@ export function register(app: Hono, deps: AppDeps): void {
           changes={changes}
           sources={deps.sources}
           requestPath={requestPath}
+          notice={parseDetailNotice(c.req.query("notice"))}
         />,
       ),
     );
